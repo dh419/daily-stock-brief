@@ -99,6 +99,70 @@ def apply_quant_engine(data, today_str):
         json.dump(fc, f, ensure_ascii=False, indent=2, default=float)
 
 
+def apply_morning_forecast_to_evening(data: dict, target_str: str) -> bool:
+    """Deterministically inject morning quant forecast bands into evening JSON so
+    evening target cards and audit_history.json never lose the predicted band or call."""
+    fc_path = os.path.join(REPO_ROOT, 'forecasts', f'{target_str}.json')
+    if not os.path.exists(fc_path):
+        print(f"[quant] No morning forecast file at {fc_path}; keeping evening JSON as-is.")
+        return False
+
+    with open(fc_path, 'r', encoding='utf-8') as f:
+        fc = json.load(f)
+
+    code_map = {
+        'KOSPI': ('kospi', 'kospi'),
+        '005930': ('samsung', 'samsung'),
+        '000660': ('skhynix', 'skhynix'),
+    }
+    arrow_map = {'UP': '▲', 'DOWN': '▼', 'NO-CALL': '―'}
+
+    for t in data.get('targets', []):
+        code = str(t.get('code', ''))
+        if code not in code_map:
+            continue
+        q_key, audit_key = code_map[code]
+        o = fc.get(q_key)
+        if not o:
+            continue
+
+        arr = arrow_map.get(o.get('call', 'NO-CALL'), '―')
+        p_pct = round(float(o.get('p_up', 0.5)) * 100)
+        b_lo = float(o['band_lo'])
+        b_hi = float(o['band_hi'])
+        center = float(o['center'])
+        t_lo = float(o.get('tail_q10', b_lo))
+        t_hi = float(o.get('tail_q90', b_hi))
+
+        # 1. Force numeric band into t['gap'] so render_band_meter(..., 'evening') always draws the band bar
+        t['gap'] = f"오전예측: {b_lo:+.2f}% ~ {b_hi:+.2f}% ({arr} {p_pct}%)"
+
+        # 2. Re-evaluate band hit if actual % is already in t['band']
+        act_v = gsb.extract_single_pct(t.get('band', ''))
+        if act_v is not None:
+            is_hit = (b_lo <= act_v <= b_hi)
+            t['band'] = f"실제: {act_v:+.2f}% ({'⭕ 적중' if is_hit else '❌ 이탈'})"
+
+        # 3. Ensure morning forecast context (expected center & 80% tail) is visible in t['desc']
+        morning_note = f"[오전 퀀트: 기대 {center:+.2f}% · {arr} {p_pct}% · 꼬리80% {t_lo:+.1f}%~{t_hi:+.1f}%]"
+        desc = str(t.get('desc', ''))
+        if '[오전 퀀트:' not in desc:
+            t['desc'] = f"{desc} {morning_note}".strip()
+
+        # 4. Normalize todayAudit[audit_key] so audit_history.json & 30d SVG chart always have numeric pred band
+        audit = data.get('todayAudit')
+        if isinstance(audit, dict):
+            old_val = str(audit.get(audit_key, ''))
+            act_part = old_val.split('/', 1)[1].strip() if '/' in old_val else (
+                f"실제 {act_v:+.2f}%" if act_v is not None else ''
+            )
+            pred_part = f"예측 {b_lo:+.2f}%~{b_hi:+.2f}%({arr}{p_pct}%)"
+            audit[audit_key] = f"{pred_part} / {act_part}" if act_part else pred_part
+
+    print(f"[quant] Injected morning forecast bands from {fc_path} into evening brief.")
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--session', choices=['morning', 'evening'], default='morning')
@@ -145,6 +209,8 @@ def main():
 
         data = json.loads(buf.getvalue().decode('utf-8'))
         if args.session == 'evening':
+            if target_kst.weekday() < 5:
+                apply_morning_forecast_to_evening(data, target_str)
             nxt_reconcile.reconcile_evening_data(data, target_str)
         elif args.session == 'morning':
             if target_kst.weekday() < 5:

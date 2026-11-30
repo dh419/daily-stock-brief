@@ -153,11 +153,6 @@ def reconcile_evening_data(data: dict, target_date_str: str) -> bool:
             elif code == "000660" and audit.get("skhynix") != val_str:
                 audit["skhynix"] = val_str
                 changed = True
-        if len(target_hits) == 3:
-            new_res = "⭕" if all(target_hits) else "❌"
-            if audit.get("result") in ("⭕", "❌") and audit.get("result") != new_res:
-                audit["result"] = new_res
-                changed = True
 
     return changed
 
@@ -314,16 +309,6 @@ def reconcile_previous_evening(now_kst: datetime, docs_dir: str, audit_history_p
 
     if not entry_changed:
         return False, closes
-
-    # Re-evaluate overall binary result (all 3 targets must hit)
-    hits = []
-    for k in ("kospi", "samsung", "skhynix"):
-        pred_p, act_p = _extract_audit_pred_and_actual(entry.get(k, ""))
-        act_v = gsb.extract_single_pct(act_p)
-        if act_v is not None:
-            hits.append(_is_band_hit(pred_p, act_v))
-    if len(hits) == 3:
-        entry["result"] = "⭕" if all(hits) else "❌"
 
     with open(audit_history_path, "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False, indent=2)
