@@ -85,6 +85,7 @@ def apply_quant_engine(data, today_str):
             t['desc'] += f" | {extra}"
         t.pop('quant', None)
     data['targets'] = targets
+    data['indicators'] = qe.to_brief_indicators(fc, data.get('indicators'))
     k = fc['kospi']
     nf_tag = f" · 야간선물 {nf_pct:+.2f}% 반영" if k.get('night_fut_used') else " · 야간선물 미반영"
     data['quantLogic'] = {

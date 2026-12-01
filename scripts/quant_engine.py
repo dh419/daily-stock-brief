@@ -290,19 +290,23 @@ def _fit_weighted_ridge_loocv(X, y, weights, lambdas=LAMBDAS):
         z = (x_row - mu) / sd
         return float(np.r_[1.0, z] @ best_b)
 
-    return predict, best_loo
+    def explain(x_row):
+        z = (x_row - mu) / sd
+        return best_b[1:] * z
+
+    return predict, explain, best_loo
 
 
 def _fit_huber_ridge(X, y, base_w, lambdas=LAMBDAS, delta=1.5, iters=3):
     """IRLS Huber-weighted Ridge for outlier robustness against +/-6~12% tail shocks."""
     w = base_w.copy()
-    pred_fn, loo_r = _fit_weighted_ridge_loocv(X, y, w, lambdas)
+    pred_fn, exp_fn, loo_r = _fit_weighted_ridge_loocv(X, y, w, lambdas)
     for _ in range(iters):
         scale = np.median(np.abs(loo_r)) * 1.4826 + 1e-6
         u = np.abs(loo_r) / (delta * scale)
         w = base_w * np.where(u <= 1.0, 1.0, 1.0 / u)
-        pred_fn, loo_r = _fit_weighted_ridge_loocv(X, y, w, lambdas)
-    return pred_fn, loo_r
+        pred_fn, exp_fn, loo_r = _fit_weighted_ridge_loocv(X, y, w, lambdas)
+    return pred_fn, exp_fn, loo_r
 
 
 def _fit_track(f_sub, y_col, vol, i, window):
@@ -321,14 +325,16 @@ def _fit_track(f_sub, y_col, vol, i, window):
     yn = ytr[ok] / vtr[ok]
     v_now = float(vol.iloc[i])
 
-    fn_h, loo_h = _fit_huber_ridge(Xtr[ok], yn, bw)
-    fn_l, loo_l = _fit_weighted_ridge_loocv(Xtr[ok], yn, bw)
+    fn_h, exp_h, loo_h = _fit_huber_ridge(Xtr[ok], yn, bw)
+    fn_l, exp_l, loo_l = _fit_weighted_ridge_loocv(Xtr[ok], yn, bw)
     pred_norm = 0.60 * fn_h(x_now) + 0.40 * fn_l(x_now)
+    contrib_vec = (0.60 * exp_h(x_now) + 0.40 * exp_l(x_now)) * v_now
+    contrib = {col: float(val) for col, val in zip(f_sub.columns, contrib_vec)}
     loo_comb = 0.60 * loo_h + 0.40 * loo_l
     pred_tr = yn - loo_comb
     center = pred_norm * v_now
     sims = center + loo_comb * v_now
-    return center, sims, loo_comb, pred_tr, bw
+    return center, sims, loo_comb, pred_tr, bw, contrib
 
 
 def _predict_target(f, y_col, vol, i):
@@ -337,19 +343,20 @@ def _predict_target(f, y_col, vol, i):
     core = _fit_track(f[core_cols], y_col, vol, i, CORE_WINDOW)
     if core is None:
         return None
-    c1, sims1, _, pred_tr1, bw1 = core
+    c1, sims1, _, pred_tr1, bw1, contrib1 = core
 
     has_nf = ('night_fut' in f.columns) and (not np.isnan(f['night_fut'].iloc[i]))
     if has_nf:
         nf_track = _fit_track(f, y_col, vol, i, NF_WINDOW)
         if nf_track is not None:
-            c2, _, loo2, pred_tr2, bw2 = nf_track
+            c2, _, loo2, pred_tr2, bw2, contrib2 = nf_track
             v_now = float(vol.iloc[i])
             center = 0.85 * c2 + 0.15 * c1
             sims = center + loo2 * v_now
-            return center, sims, pred_tr2, bw2, True
+            merged = {k: 0.85 * contrib2.get(k, 0.0) + 0.15 * contrib1.get(k, 0.0) for k in f.columns}
+            return center, sims, pred_tr2, bw2, True, merged
 
-    return c1, sims1, pred_tr1, bw1, False
+    return c1, sims1, pred_tr1, bw1, False, contrib1
 
 
 def _compute_asymmetric_band(center, sims, pred_tr, bw, p_up, call, vol, name):
@@ -393,8 +400,8 @@ def forecast_row(f, y, vol, i, name='kospi'):
     r = _predict_target(f, y['ret'], vol, i)
     if g is None or r is None:
         return None
-    g_center, g_sims, _, g_bw, _ = g
-    center, sims, pred_tr, bw, nf_used = r
+    g_center, g_sims, _, g_bw, _, _ = g
+    center, sims, pred_tr, bw, nf_used, contrib = r
     v_now = float(vol.iloc[i])
 
     gap_lo, gap_hi = _weighted_quantile(g_sims, [0.25, 0.75], g_bw)
@@ -418,6 +425,7 @@ def forecast_row(f, y, vol, i, name='kospi'):
         call=call,
         vol=v_now,
         night_fut_used=bool(nf_used),
+        contributions=contrib,
     )
 
 
@@ -540,6 +548,95 @@ def to_brief_targets(fc):
             'quant': o,
         })
     return res
+
+
+def to_brief_indicators(fc, llm_indicators=None):
+    """Build deterministic indicators & 100%-sum pie weights from actual model contributions (beta_j * z_j)."""
+    feat_meta = {
+        'night_fut': ('야간선물 (KRX)', '%'),
+        'ewy_surprise': ('EWY서프 (MSCI)', '%'),
+        'sox': ('반도체 (SOX)', '%'),
+        'mu': ('마이크론 (MU)', '%'),
+        'nvda': ('엔비디아 (NVDA)', '%'),
+        'krw': ('원·달러 (KRW)', '%'),
+        'dxy': ('달러지수 (DXY)', '%'),
+        'vix_diff': ('공포지수 (VIX)', 'pt'),
+        'own_prev': ('전일등락 (1일)', '%'),
+        'ret5': ('5일누적 (회귀)', '%'),
+        'frg': ('외인수급 (1일)', 'x'),
+        'frg3': ('외인수급 (3일)', 'x'),
+    }
+    kc = fc['kospi'].get('contributions', {})
+    sc = fc['samsung'].get('contributions', {})
+    hc = fc['skhynix'].get('contributions', {})
+    ki = fc['kospi'].get('inputs', {})
+    if not kc:
+        return llm_indicators or []
+
+    ranked = sorted(kc.keys(), key=lambda k: abs(kc[k]), reverse=True)
+    top_keys = ranked[:5]
+    rest_keys = ranked[5:]
+
+    groups = []
+    for k in top_keys:
+        groups.append((k, [k], abs(kc[k]), kc[k], sc.get(k, 0.0), hc.get(k, 0.0)))
+    if rest_keys:
+        c_k = sum(kc[k] for k in rest_keys)
+        c_s = sum(sc.get(k, 0.0) for k in rest_keys)
+        c_h = sum(hc.get(k, 0.0) for k in rest_keys)
+        mag = sum(abs(kc[k]) for k in rest_keys)
+        groups.append(('other', rest_keys, mag, c_k, c_s, c_h))
+
+    total_mag = sum(g[2] for g in groups) + 1e-9
+    raw_pcts = [g[2] / total_mag * 100.0 for g in groups]
+    ints = [int(p) for p in raw_pcts]
+    rem = 100 - sum(ints)
+    order = sorted(range(len(raw_pcts)), key=lambda idx: raw_pcts[idx] - ints[idx], reverse=True)
+    for idx in order[:rem]:
+        ints[idx] += 1
+
+    out = []
+    for (gkey, keys, _, ck, cs, ch), w in zip(groups, ints):
+        if w <= 0:
+            continue
+        if ck > 0.05:
+            sdir, slbl = 'up', f'상방 ({ck:+.2f}%p)'
+        elif ck < -0.05:
+            sdir, slbl = 'down', f'하방 ({ck:+.2f}%p)'
+        else:
+            sdir, slbl = 'neutral', f'중립 ({ck:+.2f}%p)'
+
+        if gkey == 'other':
+            name = f'기타잔여 ({len(keys)}개 피처)'
+            inp_str = ', '.join(f'{k}={ki.get(k, 0):+.2f}' for k in keys)
+            detail = f'합산 기여: 코스피 {ck:+.2f}%p · 삼성 {cs:+.2f}%p · 하이닉스 {ch:+.2f}%p ({inp_str})'
+        else:
+            lbl, unit = feat_meta.get(gkey, (gkey, ''))
+            name = lbl
+            val = ki.get(gkey, 0.0)
+            detail = f'입력 {val:+.2f}{unit} → 모델 기여: 코스피 {ck:+.2f}%p · 삼성 {cs:+.2f}%p · 하이닉스 {ch:+.2f}%p'
+
+        out.append({
+            'name': name,
+            'detail': detail,
+            'weight': f'{w}%',
+            'signalText': slbl,
+            'signalDir': sdir,
+        })
+
+    # Preserve qualitative news momentum card from Gemini App as non-pie reference card (weight='참고')
+    for ind in (llm_indicators or []):
+        nm = str(ind.get('name', ''))
+        if '뉴스' in nm or '모멘텀' in nm:
+            out.append({
+                'name': '[참고·정성] 최신 뉴스·이벤트 모멘텀',
+                'detail': ind.get('detail', ''),
+                'weight': '참고',
+                'signalText': ind.get('signalText', '정성 참고'),
+                'signalDir': ind.get('signalDir', 'neutral'),
+            })
+            break
+    return out
 
 
 if __name__ == '__main__':
