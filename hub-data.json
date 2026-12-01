@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-01-evening",
+    "date": "2026-12-01",
+    "session": "evening",
+    "title": "12.01(화) 마감 & 지표 감사",
+    "path": "docs/2026-12/2026-12-01-evening.html",
+    "timestamp": "2026-12-01 18:00"
+  },
+  {
     "id": "2026-12-01-morning",
     "date": "2026-12-01",
     "session": "morning",
