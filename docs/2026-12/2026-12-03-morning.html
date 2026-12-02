@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>try { var t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>12.03(목) 개장 브리핑 | AI Quantitative Stock Forecast</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --card-hover: #1e293b;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      --up: #ef4444;      /* 한국 증시 상승: 빨간색 */
+      --up-soft: rgba(239, 68, 68, 0.15);
+      --down: #3b82f6;    /* 한국 증시 하락: 파란색 */
+      --down-soft: rgba(59, 130, 246, 0.15);
+      --neutral: #10b981; /* 적중/안정: 에메랄드 */
+      --amber: #f59e0b;
+      --accent: #6366f1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    /* Header Bar */
+    header {
+      background: linear-gradient(135deg, #131d31 0%, #0d1527 100%);
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .badge-session {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      border: 1px solid #334155;
+    }
+    .badge-session.morning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
+    .badge-session.evening { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.3); }
+    .header-time { font-size: 0.82rem; color: var(--text-dim); }
+    h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; color: #fff; }
+    .header-summary { font-size: 0.92rem; color: #cbd5e1; line-height: 1.6; }
+
+    /* Key Macro Bar */
+    .macro-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .macro-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .macro-title { font-size: 0.75rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+    .macro-val { font-size: 1.1rem; font-weight: 800; color: #fff; }
+    .macro-chg { font-size: 0.78rem; font-weight: 700; display: inline-block; margin-top: 2px; }
+    .chg-up { color: var(--up); }
+    .chg-down { color: var(--down); }
+    .chg-neutral { color: var(--text-muted); }
+
+    /* Section Titles */
+    .section-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      margin: 24px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+    }
+    .section-title span.sub { font-size: 0.78rem; font-weight: 500; color: var(--text-muted); }
+    
+    /* 3 Main Targets Band Visualizer with Explicit 0% Axis */
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .target-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+      transition: border-color 0.15s;
+    }
+    .target-card:hover { border-color: #374151; }
+    .target-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .target-name { font-size: 1.05rem; font-weight: 800; }
+    .target-code { font-size: 0.78rem; color: var(--text-dim); margin-left: 4px; font-weight: normal; }
+    .target-gap { font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+
+    /* Dedicated Band Meter with Center 0% Reference Axis */
+    .band-meter-wrap {
+      margin: 10px 0 6px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 8px 10px 6px;
+    }
+    .meter-scale-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      font-family: monospace;
+      margin-bottom: 4px;
+    }
+    .meter-track {
+      height: 28px;
+      background: #1e293b;
+      border-radius: 6px;
+      position: relative;
+      overflow: visible;
+      display: flex;
+      align-items: center;
+    }
+    /* Fixed 0% Axis Line */
+    .axis-zero {
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: #e2e8f0;
+      z-index: 10;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+    }
+    .axis-zero-label {
+      position: absolute;
+      left: 50%;
+      top: -16px;
+      transform: translateX(-50%);
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #f8fafc;
+      background: #334155;
+      padding: 1px 4px;
+      border-radius: 3px;
+      z-index: 11;
+    }
+    /* Forecast Range Band */
+    .meter-band {
+      position: absolute;
+      height: 100%;
+      background: rgba(99, 102, 241, 0.35);
+      border-left: 2px solid #818cf8;
+      border-right: 2px solid #818cf8;
+      border-radius: 2px;
+      z-index: 5;
+    }
+    /* Actual Pin Indicator */
+    .meter-actual-pin {
+      position: absolute;
+      top: -6px;
+      bottom: -6px;
+      width: 6px;
+      border-radius: 3px;
+      border: 1.5px solid #ffffff;
+      z-index: 15;
+    }
+    .meter-actual-pin.hit {
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+    }
+    .meter-actual-pin.miss {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+    .meter-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .target-desc {
+      font-size: 0.83rem;
+      color: #94a3b8;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
+    /* 6 Active Indicators Matrix */
+    .indicators-table-wrap {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      overflow-x: auto;
+      margin-bottom: 16px;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: left;
+    }
+    table.data-table th {
+      background: #1e293b;
+      padding: 10px 14px;
+      font-weight: 700;
+      color: #cbd5e1;
+      border-bottom: 1px solid var(--card-border);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--card-border);
+      vertical-align: middle;
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+    .weight-pill {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+    }
+    .sig-badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .sig-up { background: var(--up-soft); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .sig-down { background: var(--down-soft); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .sig-neutral { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+    /* 13 Stock Grid - 2-Column Compact on Mobile */
+    .stocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 600px) {
+      .stocks-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+      .stock-card { padding: 10px !important; }
+      .stock-name { font-size: 0.82rem !important; }
+      .stock-chg { font-size: 0.78rem !important; }
+      .stock-snippet { font-size: 0.74rem !important; -webkit-line-clamp: 2 !important; }
+    }
+    .stock-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .stock-card:hover { background: var(--card-hover); border-color: #3b82f6; }
+    .stock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+    .stock-name { font-size: 0.92rem; font-weight: 700; color: #fff; }
+    .stock-chg { font-size: 0.85rem; font-weight: 800; }
+    .stock-sub { font-size: 0.78rem; color: var(--text-dim); margin-bottom: 6px; }
+    .stock-snippet {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 1.4;
+    }
+
+    /* Cumulative Binary Chart Container */
+    .chart-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chart-kpi {
+      display: flex;
+      gap: 16px;
+      align-items: baseline;
+    }
+    .kpi-num { font-size: 1.4rem; font-weight: 800; color: #fbbf24; }
+    .kpi-sub { font-size: 0.82rem; color: var(--text-muted); }
+    .btn-rawdata {
+      background: #1e293b;
+      border: 1px solid #3b82f6;
+      color: #93c5fd;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .btn-rawdata:hover {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    /* SVG Timeline Chart */
+    .timeline-svg {
+      width: 100%;
+      height: 130px;
+      display: block;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+      backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 16px;
+      max-width: 600px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+    .close-btn {
+      background: #1f2937;
+      border: none;
+      color: #9ca3af;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .modal-link {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 8px 14px;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px 0 12px;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+    /* svg-micro-animations */
+    @keyframes cv-pulse { 50% { opacity: 0.68; } }
+    @keyframes modalIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .meter-actual-pin.hit { animation: cv-pulse 2.2s ease-in-out infinite; }
+    .badge-session { animation: cv-pulse 3s ease-in-out infinite; }
+    .stock-card, .target-card, .macro-card { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.15s; }
+    .stock-card:hover, .target-card:hover, .macro-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32); }
+    .modal-backdrop.open .modal { animation: modalIn 0.18s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    :root[data-theme="light"] {
+      --bg: #f8fafc !important;
+      --card-bg: #ffffff !important;
+      --card-border: #e2e8f0 !important;
+      --card-hover: #f1f5f9 !important;
+      --text: #0f172a !important;
+      --text-muted: #475569 !important;
+      --text-dim: #64748b !important;
+      --up: #dc2626 !important;
+      --up-soft: rgba(220, 38, 38, 0.1) !important;
+      --down: #2563eb !important;
+      --down-soft: rgba(37, 99, 235, 0.1) !important;
+    }
+    :root[data-theme="light"] body { background: #f8fafc !important; color: #0f172a !important; }
+    :root[data-theme="light"] header { background: #ffffff !important; border-color: #e2e8f0 !important; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important; }
+    :root[data-theme="light"] h1,
+    :root[data-theme="light"] h2,
+    :root[data-theme="light"] h3,
+    :root[data-theme="light"] .macro-val,
+    :root[data-theme="light"] .section-title,
+    :root[data-theme="light"] .target-name,
+    :root[data-theme="light"] .stock-name,
+    :root[data-theme="light"] strong { color: #0f172a !important; }
+    :root[data-theme="light"] [style*="color:#fff"],
+    :root[data-theme="light"] [style*="color: #fff"],
+    :root[data-theme="light"] [style*="color:#ffffff"],
+    :root[data-theme="light"] [style*="color: #ffffff"],
+    :root[data-theme="light"] [style*="color:#f8fafc"],
+    :root[data-theme="light"] [style*="color: #f8fafc"] { color: #0f172a !important; }
+    :root[data-theme="light"] [style*="color:#e2e8f0"],
+    :root[data-theme="light"] [style*="color: #e2e8f0"] { color: #1e293b !important; }
+    :root[data-theme="light"] [style*="color:#cbd5e1"],
+    :root[data-theme="light"] [style*="color: #cbd5e1"] { color: #475569 !important; }
+    :root[data-theme="light"] .header-summary,
+    :root[data-theme="light"] .target-desc,
+    :root[data-theme="light"] .stock-snippet,
+    :root[data-theme="light"] .kpi-sub,
+    :root[data-theme="light"] .section-title span.sub { color: #334155 !important; }
+    :root[data-theme="light"] .header-time,
+    :root[data-theme="light"] .macro-title,
+    :root[data-theme="light"] .target-code,
+    :root[data-theme="light"] .stock-sub,
+    :root[data-theme="light"] .meter-scale-header { color: #64748b !important; }
+    :root[data-theme="light"] .macro-card,
+    :root[data-theme="light"] .target-card,
+    :root[data-theme="light"] .indicators-table-wrap,
+    :root[data-theme="light"] .stock-card,
+    :root[data-theme="light"] .chart-box { background-color: #ffffff !important; border-color: #e2e8f0 !important; color: #0f172a !important; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important; }
+    :root[data-theme="light"] .target-card:hover,
+    :root[data-theme="light"] .stock-card:hover { background-color: #f8fafc !important; border-color: #3b82f6 !important; }
+    :root[data-theme="light"] .band-meter-wrap { background: #f8fafc !important; border-color: #e2e8f0 !important; }
+    :root[data-theme="light"] .meter-track { background: #e2e8f0 !important; }
+    :root[data-theme="light"] .axis-zero { background: #334155 !important; box-shadow: none !important; }
+    :root[data-theme="light"] .axis-zero-label { background: #334155 !important; color: #ffffff !important; }
+    :root[data-theme="light"] .meter-actual-pin { border-color: #0f172a !important; }
+    :root[data-theme="light"] .meter-legend span[style*="#38bdf8"] { color: #0284c7 !important; }
+    :root[data-theme="light"] .meter-legend span[style*="#c7d2fe"] { color: #4f46e5 !important; }
+    :root[data-theme="light"] div[style*="rgba(30,41,59"] { background: #f1f5f9 !important; border-color: #cbd5e1 !important; }
+    :root[data-theme="light"] span[style*="background:#4f46e5"] { color: #ffffff !important; }
+    :root[data-theme="light"] span[style*="background:#0f172a"] { background: #ffffff !important; border-color: #cbd5e1 !important; }
+    :root[data-theme="light"] span[style*="color:#38bdf8"] { color: #0369a1 !important; }
+    :root[data-theme="light"] span[style*="color:#fbbf24"] { color: #b45309 !important; }
+    :root[data-theme="light"] div[onclick^="showDonutTip"] { background: #f1f5f9 !important; }
+    :root[data-theme="light"] div[onclick^="showDonutTip"]:hover { background: #e2e8f0 !important; }
+    :root[data-theme="light"] #donutTipBar { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #bfdbfe !important; }
+    :root[data-theme="light"] svg path[stroke="#0b0f19"] { stroke: #ffffff !important; }
+    :root[data-theme="light"] table.data-table th { background: #f1f5f9 !important; color: #334155 !important; border-color: #e2e8f0 !important; }
+    :root[data-theme="light"] table.data-table td { color: #0f172a !important; border-color: #e2e8f0 !important; }
+    :root[data-theme="light"] .badge-session { border-color: #cbd5e1 !important; }
+    :root[data-theme="light"] .badge-session.morning { background: rgba(245, 158, 11, 0.14) !important; color: #b45309 !important; border-color: rgba(245, 158, 11, 0.35) !important; }
+    :root[data-theme="light"] .badge-session.evening { background: rgba(79, 70, 229, 0.12) !important; color: #4338ca !important; border-color: rgba(79, 70, 229, 0.3) !important; }
+    :root[data-theme="light"] .weight-pill { background: rgba(79, 70, 229, 0.12) !important; color: #4338ca !important; }
+    :root[data-theme="light"] .sig-up { color: #dc2626 !important; }
+    :root[data-theme="light"] .sig-down { color: #2563eb !important; }
+    :root[data-theme="light"] .sig-neutral { color: #475569 !important; background: #f1f5f9 !important; border-color: #cbd5e1 !important; }
+    :root[data-theme="light"] .kpi-num { color: #d97706 !important; }
+    :root[data-theme="light"] .btn-rawdata { background: #eff6ff !important; border-color: #3b82f6 !important; color: #1d4ed8 !important; }
+    :root[data-theme="light"] .btn-rawdata[style*="color:#f87171"] { background: #fef2f2 !important; color: #dc2626 !important; border-color: #ef4444 !important; }
+    :root[data-theme="light"] .btn-rawdata[style*="color:#60a5fa"] { background: #eff6ff !important; color: #2563eb !important; border-color: #3b82f6 !important; }
+    :root[data-theme="light"] .btn-rawdata:hover { background: #2563eb !important; color: #ffffff !important; }
+    :root[data-theme="light"] .modal { background: #ffffff !important; border-color: #e2e8f0 !important; color: #0f172a !important; }
+    :root[data-theme="light"] .close-btn { background: #f1f5f9 !important; color: #475569 !important; }
+    :root[data-theme="light"] .chart-box svg text[fill="#f8fafc"] { fill: #0f172a !important; }
+    :root[data-theme="light"] .chart-box svg text[fill="#94a3b8"],
+    :root[data-theme="light"] .chart-box svg text[fill="#64748b"] { fill: #475569 !important; }
+    :root[data-theme="light"] .chart-box svg line[stroke="#1e293b"] { stroke: #cbd5e1 !important; }
+    :root[data-theme="light"] .chart-box svg polyline[stroke="#ffffff"] { stroke: #334155 !important; stroke-opacity: 0.45 !important; }
+    :root[data-theme="light"] .chart-box svg circle[stroke="#0b0f19"] { stroke: #ffffff !important; }
+    :root[data-theme="light"] .chart-box strong[style*="color:#10b981"] { color: #059669 !important; }
+    :root[data-theme="light"] .chart-box strong[style*="color:#ef4444"] { color: #dc2626 !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <span class="badge-session morning">개장 (06:30)</span>
+        <span class="header-time">Updated: 2026-12-03 08:03 KST</span>
+      </div>
+      <h1>12.03(목) 개장 브리핑</h1>
+      <p class="header-summary">간밤 SOX(-2.59%)·엔비디아(-2.98%)·EWY(-0.50%)가 젠슨 황 상원 공개 청문회 경계감과 마벨(-6%) 가이던스 소화 속에 하락하며 국내 반도체 대형주의 숨고르기 출발이 예상됩니다. 다만 외국인 4거래일 연속 순매수(+9,540억원) 유입과 VIX 18.38(-4.57%) 안정세가 하단을 지지하며, 오늘 밤 상원 청문회 전까지 5,300선 안착 테스트가 핵심입니다.</p>
+    </header>
+
+    <!-- Top Key Macro Indicators -->
+    <div class="macro-strip">
+      
+      <div class="macro-card">
+        <div class="macro-title">다우존스</div>
+        <div class="macro-val">51,257.32</div>
+        <div class="macro-chg chg-up" style="">+0.63%</div>
+      </div>
+      <div class="macro-card">
+        <div class="macro-title">S&P 500</div>
+        <div class="macro-val">7,401.26</div>
+        <div class="macro-chg chg-down" style="">-0.04%</div>
+      </div>
+      <div class="macro-card">
+        <div class="macro-title">나스닥</div>
+        <div class="macro-val">24,689.01</div>
+        <div class="macro-chg chg-down" style="">-0.45%</div>
+      </div>
+      <div class="macro-card">
+        <div class="macro-title">필라델피아 반도체(SOX)</div>
+        <div class="macro-val">9,626.80</div>
+        <div class="macro-chg chg-down" style="">-2.59%</div>
+      </div>
+      <div class="macro-card">
+        <div class="macro-title">美 10년물 국채금리</div>
+        <div class="macro-val">5.08%</div>
+        <div class="macro-chg chg-neutral" style="color:#f59e0b;">+2bp</div>
+      </div>
+      <div class="macro-card">
+        <div class="macro-title">원·달러 (12/2 종가)</div>
+        <div class="macro-val">1,326.2원</div>
+        <div class="macro-chg chg-up" style="">+0.1원</div>
+      </div>
+    </div>
+
+    <!-- 3 Core Forecast Targets (with 0% Axis) -->
+    <div class="section-title">
+      <div>3대 축 시초·마감 밴드</div>
+    </div>
+    <div class="target-grid">
+      
+      <div class="target-card" style="background: #10b98124; border: 1px solid #10b981;">
+        <div class="target-header">
+          <div class="target-name" style="color:#ffffff;">코스피<span class="target-code" style="color:#cbd5e1;">KOSPI</span></div>
+        </div>
+        
+      <div class="band-meter-wrap">
+        <div class="meter-scale-header">
+          <span>-5%</span>
+          <span style="color:#e2e8f0; font-weight:800;">0.0%</span>
+          <span>+5%</span>
+        </div>
+        <div class="meter-track">
+          <div class="axis-zero"></div>
+          <div class="meter-band" style="left:22.4%; width:46.8%;"></div>
+          <div style="position:absolute; top:4px; bottom:4px; left:30.6%; width:24.7%; background:rgba(56, 189, 248, 0.45); border-left:2px solid #38bdf8; border-right:2px solid #38bdf8; border-radius:2px; z-index:7;" title="시초가: -1.94% ~ +0.53%"></div>
+          
+        </div>
+        <div class="meter-legend">
+          <span style="color:#38bdf8;">시초: -1.94% ~ +0.53%</span>
+          <span style="color:#c7d2fe;">마감: -2.76% ~ +1.92%</span>
+        </div>
+      </div>
+    
+        <div class="target-desc" style="color:#e2e8f0;">― 방향 유보 · 상승확률 46% · 기대종가 -0.46% (중립 50% 박스 / 꼬리80% -5.8%~+4.2%) | 12/2 종가 5,348.86(+1.22%, 외인 +9,540억원·5일 연속 상승). 간밤 SOX -2.59%·EWY -0.50% 약세와 상원 청문회 경계감으로 약보합 출발 뒤 5,300선 지지력 테스트 예상.</div>
+      </div>
+      <div class="target-card" style="background: #2563eb24; border: 1px solid #2563eb;">
+        <div class="target-header">
+          <div class="target-name" style="color:#ffffff;">삼성전자<span class="target-code" style="color:#cbd5e1;">005930</span></div>
+        </div>
+        
+      <div class="band-meter-wrap">
+        <div class="meter-scale-header">
+          <span>-12%</span>
+          <span style="color:#e2e8f0; font-weight:800;">0.0%</span>
+          <span>+12%</span>
+        </div>
+        <div class="meter-track">
+          <div class="axis-zero"></div>
+          <div class="meter-band" style="left:18.0%; width:25.5%;"></div>
+          <div style="position:absolute; top:4px; bottom:4px; left:38.8%; width:12.8%; background:rgba(56, 189, 248, 0.45); border-left:2px solid #38bdf8; border-right:2px solid #38bdf8; border-radius:2px; z-index:7;" title="시초가: -2.69% ~ +0.39%"></div>
+          
+        </div>
+        <div class="meter-legend">
+          <span style="color:#38bdf8;">시초: -2.69% ~ +0.39%</span>
+          <span style="color:#c7d2fe;">마감: -7.68% ~ -1.55%</span>
+        </div>
+      </div>
+    
+        <div class="target-desc" style="color:#e2e8f0;">▼ 하락 콜 · 상승확률 38% · 기대종가 -1.23% (비대칭 방향구간 / 꼬리80% -7.2%~+3.6%) | 12/2 KRX 종가 195,500원(+1.19%, 20시 NXT 미집계로 KRX 종가 대체). 엔비디아 청문회 및 수출규제 경계에 차익매물 출회 가능성; 외인 매수 지속 여부가 19만원 중반 방어 관건.</div>
+      </div>
+      <div class="target-card" style="background: #EA002C24; border: 1px solid #EA002C;">
+        <div class="target-header">
+          <div class="target-name" style="color:#ffffff;">SK하이닉스<span class="target-code" style="color:#cbd5e1;">000660</span></div>
+        </div>
+        
+      <div class="band-meter-wrap">
+        <div class="meter-scale-header">
+          <span>-5%</span>
+          <span style="color:#e2e8f0; font-weight:800;">0.0%</span>
+          <span>+5%</span>
+        </div>
+        <div class="meter-track">
+          <div class="axis-zero"></div>
+          <div class="meter-band" style="left:12.1%; width:76.0%;"></div>
+          <div style="position:absolute; top:4px; bottom:4px; left:22.1%; width:36.1%; background:rgba(56, 189, 248, 0.45); border-left:2px solid #38bdf8; border-right:2px solid #38bdf8; border-radius:2px; z-index:7;" title="시초가: -2.79% ~ +0.82%"></div>
+          
+        </div>
+        <div class="meter-legend">
+          <span style="color:#38bdf8;">시초: -2.79% ~ +0.82%</span>
+          <span style="color:#c7d2fe;">마감: -3.79% ~ +3.81%</span>
+        </div>
+      </div>
+    
+        <div class="target-desc" style="color:#e2e8f0;">― 방향 유보 · 상승확률 47% · 기대종가 -0.29% (중립 50% 박스 / 꼬리80% -7.9%~+7.4%) | 12/2 KRX 종가 1,291,000원(+2.46%, 20시 NXT 미집계로 KRX 종가 대체). 간밤 MU -1.65%·SKHY ADR -1.94%($131.38) 동반 하락으로 130만원선 재도전 전 숨고르기 예상.</div>
+      </div>
+    </div>
+
+    <!-- 6 Active Indicators Matrix (Mobile-friendly Card List) -->
+    <div class="section-title">
+      <div>6대 액티브 지표</div>
+    </div>
+    
+    <div style="background:rgba(30,41,59,0.72); border:1px solid rgba(99,102,241,0.35); border-left:4px solid #6366f1; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+        <span style="background:#4f46e5; color:#ffffff; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:5px;">v2.0 Huber+L2 앙상블 (LOO-CV·반감기120일) · 일변동성 4.03% · 야간선물 미반영</span>
+        <span style="background:#0f172a; color:#38bdf8; border:1px solid #334155; font-size:0.74rem; font-weight:700; padding:2px 8px; border-radius:5px;">코스피 NO-CALL 46% / 삼성 DOWN 38% / 하이닉스 NO-CALL 47%</span>
+        <span style="background:#0f172a; color:#fbbf24; border:1px solid #334155; font-size:0.74rem; font-weight:700; padding:2px 8px; border-radius:5px;">비대칭 조건부 방향구간 (원점 대칭 탈피) · 콜 기준 P≥60%</span>
+      </div>
+      <div style="font-size:0.84rem; color:#e2e8f0; line-height:1.45;">입력: ewy_surprise=-1.71, sox=-2.59, mu=-1.65, nvda=-3.16, krw=+0.18, dxy=+0.10, vix_diff=-0.88, own_prev=+1.21, ret5=+5.90, frg=+0.07, frg3=+0.44</div>
+    </div>
+    
+    <div style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:nowrap;">
+        <div style="position:relative; width:126px; height:126px; flex-shrink:0;">
+          <svg viewBox="0 0 120 120" style="width:100%; height:100%;">
+            <path d="M 60.0 8.0 A 52 52 0 0 1 111.6 66.5 L 89.8 63.8 A 30 30 0 0 0 60.0 30.0 Z" fill="#3b82f6" stroke="#0b0f19" stroke-width="1.5" style="cursor:pointer;" onclick="showDonutTip('반도체 (SOX) (27% · 하방 (-0.72%p))')" /><text x="90.8" y="35.9" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff" style="pointer-events:none;">27%</text><path d="M 111.6 66.5 A 52 52 0 0 1 85.1 105.6 L 74.5 86.3 A 30 30 0 0 0 89.8 63.8 Z" fill="#ef4444" stroke="#0b0f19" stroke-width="1.5" style="cursor:pointer;" onclick="showDonutTip('외인수급 (1일) (15% · 상방 (+0.39%p))')" /><text x="93.9" y="86.0" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff" style="pointer-events:none;">15%</text><path d="M 85.1 105.6 A 52 52 0 0 1 43.9 109.5 L 50.7 88.5 A 30 30 0 0 0 74.5 86.3 Z" fill="#3b82f6" stroke="#0b0f19" stroke-width="1.5" style="cursor:pointer;" onclick="showDonutTip('마이크론 (MU) (13% · 하방 (-0.35%p))')" /><text x="63.9" y="103.8" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff" style="pointer-events:none;">13%</text><path d="M 43.9 109.5 A 52 52 0 0 1 17.9 90.6 L 35.7 77.6 A 30 30 0 0 0 50.7 88.5 Z" fill="#ef4444" stroke="#0b0f19" stroke-width="1.5" style="cursor:pointer;" onclick="showDonutTip('외인수급 (3일) (10% · 상방 (+0.26%p))')" /><text x="35.9" y="96.2" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff" style="pointer-events:none;">10%</text><path d="M 17.9 90.6 A 52 52 0 0 1 8.4 66.5 L 30.2 63.8 A 30 30 0 0 0 35.7 77.6 Z" fill="#3b82f6" stroke="#0b0f19" stroke-width="1.5" style="cursor:pointer;" onclick="showDonutTip('전일등락 (1일) (8% · 하방 (-0.22%p))')" /><text x="21.9" y="78.1" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff" style="pointer-events:none;">8%</text><path d="M 8.4 66.5 A 52 52 0 0 1 60.0 8.0 L 60.0 30.0 A 30 30 0 0 0 30.2 63.8 Z" fill="#3b82f6" stroke="#0b0f19" stroke-width="1.5" style="cursor:pointer;" onclick="showDonutTip('기타잔여 (6개 피처) (27% · 하방 (-0.08%p))')" /><text x="29.2" y="35.9" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff" style="pointer-events:none;">27%</text>
+            <text x="60" y="57" text-anchor="middle" font-size="9" font-weight="bold" fill="#f87171">▲ 25%</text>
+            <text x="60" y="70" text-anchor="middle" font-size="9" font-weight="bold" fill="#60a5fa">▼ 75%</text>
+          </svg>
+        </div>
+        <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+          
+              <div onclick="showDonutTip('반도체 (SOX) (27% · 하방 (-0.72%p))')" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:0.78rem; padding:3px 6px; border-radius:6px; background:#0f172a;">
+                <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:#3b82f6; flex-shrink:0;"></span>
+                  <span style="color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">반도체</span>
+                </div>
+                <span style="color:#fff; font-weight:800; flex-shrink:0;">27%</span>
+              </div>
+            
+              <div onclick="showDonutTip('외인수급 (1일) (15% · 상방 (+0.39%p))')" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:0.78rem; padding:3px 6px; border-radius:6px; background:#0f172a;">
+                <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:#ef4444; flex-shrink:0;"></span>
+                  <span style="color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">외인수급</span>
+                </div>
+                <span style="color:#fff; font-weight:800; flex-shrink:0;">15%</span>
+              </div>
+            
+              <div onclick="showDonutTip('마이크론 (MU) (13% · 하방 (-0.35%p))')" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:0.78rem; padding:3px 6px; border-radius:6px; background:#0f172a;">
+                <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:#3b82f6; flex-shrink:0;"></span>
+                  <span style="color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">마이크론</span>
+                </div>
+                <span style="color:#fff; font-weight:800; flex-shrink:0;">13%</span>
+              </div>
+            
+              <div onclick="showDonutTip('외인수급 (3일) (10% · 상방 (+0.26%p))')" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:0.78rem; padding:3px 6px; border-radius:6px; background:#0f172a;">
+                <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:#ef4444; flex-shrink:0;"></span>
+                  <span style="color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">외인수급</span>
+                </div>
+                <span style="color:#fff; font-weight:800; flex-shrink:0;">10%</span>
+              </div>
+            
+              <div onclick="showDonutTip('전일등락 (1일) (8% · 하방 (-0.22%p))')" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:0.78rem; padding:3px 6px; border-radius:6px; background:#0f172a;">
+                <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:#3b82f6; flex-shrink:0;"></span>
+                  <span style="color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">전일등락</span>
+                </div>
+                <span style="color:#fff; font-weight:800; flex-shrink:0;">8%</span>
+              </div>
+            
+              <div onclick="showDonutTip('기타잔여 (6개 피처) (27% · 하방 (-0.08%p))')" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:0.78rem; padding:3px 6px; border-radius:6px; background:#0f172a;">
+                <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:#3b82f6; flex-shrink:0;"></span>
+                  <span style="color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">기타잔여</span>
+                </div>
+                <span style="color:#fff; font-weight:800; flex-shrink:0;">27%</span>
+              </div>
+            
+        </div>
+      </div>
+      <div id="donutTipBar" style="margin-top:8px; font-size:0.78rem; font-weight:700; color:#fbbf24; display:none; padding:6px 10px; background:#0f172a; border-radius:6px; border:1px solid #334155;"></div>
+    </div>
+    
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+      
+          <div id="ind-1" style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; transition: box-shadow 0.25s ease;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:200px;">
+                <span class="weight-pill" style="flex-shrink:0;">27%</span>
+                <span style="font-weight:800; color:#fff; font-size:0.9rem; line-height:1.35; ">반도체 (SOX)</span>
+              </div>
+              <span class="sig-badge sig-down" style="flex-shrink:0;">하방 (-0.72%p)</span>
+            </div>
+            <div style="color:#cbd5e1; font-size:0.83rem; line-height:1.45;">입력 -2.59% → 모델 기여: 코스피 -0.72%p · 삼성 -0.57%p · 하이닉스 -1.00%p</div>
+          </div>
+          <div id="ind-2" style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; transition: box-shadow 0.25s ease;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:200px;">
+                <span class="weight-pill" style="flex-shrink:0;">15%</span>
+                <span style="font-weight:800; color:#fff; font-size:0.9rem; line-height:1.35; ">외인수급 (1일)</span>
+              </div>
+              <span class="sig-badge sig-up" style="flex-shrink:0;">상방 (+0.39%p)</span>
+            </div>
+            <div style="color:#cbd5e1; font-size:0.83rem; line-height:1.45;">입력 +0.07x → 모델 기여: 코스피 +0.39%p · 삼성 +0.16%p · 하이닉스 +0.50%p</div>
+          </div>
+          <div id="ind-3" style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; transition: box-shadow 0.25s ease;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:200px;">
+                <span class="weight-pill" style="flex-shrink:0;">13%</span>
+                <span style="font-weight:800; color:#fff; font-size:0.9rem; line-height:1.35; ">마이크론 (MU)</span>
+              </div>
+              <span class="sig-badge sig-down" style="flex-shrink:0;">하방 (-0.35%p)</span>
+            </div>
+            <div style="color:#cbd5e1; font-size:0.83rem; line-height:1.45;">입력 -1.65% → 모델 기여: 코스피 -0.35%p · 삼성 -0.38%p · 하이닉스 -0.79%p</div>
+          </div>
+          <div id="ind-4" style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; transition: box-shadow 0.25s ease;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:200px;">
+                <span class="weight-pill" style="flex-shrink:0;">10%</span>
+                <span style="font-weight:800; color:#fff; font-size:0.9rem; line-height:1.35; ">외인수급 (3일)</span>
+              </div>
+              <span class="sig-badge sig-up" style="flex-shrink:0;">상방 (+0.26%p)</span>
+            </div>
+            <div style="color:#cbd5e1; font-size:0.83rem; line-height:1.45;">입력 +0.44x → 모델 기여: 코스피 +0.26%p · 삼성 -0.00%p · 하이닉스 +0.64%p</div>
+          </div>
+          <div id="ind-5" style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; transition: box-shadow 0.25s ease;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:200px;">
+                <span class="weight-pill" style="flex-shrink:0;">8%</span>
+                <span style="font-weight:800; color:#fff; font-size:0.9rem; line-height:1.35; ">전일등락 (1일)</span>
+              </div>
+              <span class="sig-badge sig-down" style="flex-shrink:0;">하방 (-0.22%p)</span>
+            </div>
+            <div style="color:#cbd5e1; font-size:0.83rem; line-height:1.45;">입력 +1.21% → 모델 기여: 코스피 -0.22%p · 삼성 -0.08%p · 하이닉스 -0.52%p</div>
+          </div>
+          <div id="ind-6" style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; transition: box-shadow 0.25s ease;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:200px;">
+                <span class="weight-pill" style="flex-shrink:0;">27%</span>
+                <span style="font-weight:800; color:#fff; font-size:0.9rem; line-height:1.35; ">기타잔여 (6개 피처)</span>
+              </div>
+              <span class="sig-badge sig-down" style="flex-shrink:0;">하방 (-0.08%p)</span>
+            </div>
+            <div style="color:#cbd5e1; font-size:0.83rem; line-height:1.45;">합산 기여: 코스피 -0.08%p · 삼성 -0.66%p · 하이닉스 +0.36%p (vix_diff=-0.88, nvda=-3.16, ewy_surprise=-1.71, dxy=+0.10, ret5=+5.90, krw=+0.18)</div>
+          </div>
+          <div id="ind-7" style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; transition: box-shadow 0.25s ease;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:200px;">
+                <span class="weight-pill" style="flex-shrink:0;">참고</span>
+                <span style="font-weight:800; color:#fff; font-size:0.9rem; line-height:1.35; ">[참고·정성] 최신 뉴스·이벤트 모멘텀</span>
+              </div>
+              <span class="sig-badge sig-neutral" style="flex-shrink:0;">중립 (반도체 청문회 경계 vs 소프트웨어 실적·외인 수급)</span>
+            </div>
+            <div style="color:#cbd5e1; font-size:0.83rem; line-height:1.45;">① 젠슨 황 12/3 상원 은행위 공개 청문회 앞두고 하원 비판에 NVDA -2.98%, ② 마벨 가이던스 눈높이 미달(-6%), ③ 장후 스노우플레이크(SNOW) 제품매출 +45%·FY27 가이던스 상향, ④ 워런 버핏 별세 및 美 ADP 고용 +7.6만명 예상 부합</div>
+          </div>
+    </div>
+
+    <!-- 13 Core Stocks Grid -->
+    <div class="section-title">
+      <div>14개 관심 종목</div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-rawdata" style="padding:4px 10px; font-size:0.74rem;" onclick="filterStocks('all', this)">전체</button>
+        <button class="btn-rawdata" style="padding:4px 10px; font-size:0.74rem; border-color:#ef4444; color:#f87171;" onclick="filterStocks('up', this)">상승 ▲</button>
+        <button class="btn-rawdata" style="padding:4px 10px; font-size:0.74rem; border-color:#3b82f6; color:#60a5fa;" onclick="filterStocks('down', this)">하락 ▼</button>
+      </div>
+    </div>
+    <div class="stocks-grid" id="stocksGrid">
+      
+      <div class="stock-card" data-dir="up" style="background: #2563eb38; border: 1px solid #2563eb;" onclick="openStockModal('삼성전자 (005930)', '195,500원 (KRX) (+1.19%)', '전일 외인 +2,414억원 순매수로 202,500원 터치 후 12/3 엔비디아 상원 청문회 경계에 상승폭 축소 마감.
+대중 수출규제 불확실성과 간밤 SOX(-2.59%) 하락이 리스크이며 192,000원 지지선·200,000원 저항선 주시.', 'https://www.sisajournal-e.com/news/articleViewAmp.html?idxno=425490')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">삼성전자 (005930)</span>
+          <span class="stock-chg chg-up">+1.19%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">195,500원 (KRX)</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">전일 외인 +2,414억원 순매수로 202,500원 터치 후 12/3 엔비디아 상원 청문회 경계에 상승폭 축소 마감.
+대중 수출규제 불확실성과 간밤 SOX(-2.59%) 하락이 리스크이며 192,000원 지지선·200,000원 저항선 주시.</div>
+      </div>
+      <div class="stock-card" data-dir="up" style="background: #EA002C38; border: 1px solid #EA002C;" onclick="openStockModal('SK하이닉스 (000660)', '1,291,000원 (KRX) (+2.46%)', '외인 순매수 1위(+3,613억원) 및 내년 HBM TSV 생산능력 42% 증설 전망으로 5거래일 연속 상승 마감.
+간밤 MU(-1.65%)·SKHY(-1.94%) 조정과 5일 연속 상승 피로감이 리스크이며 1,250,000원 지지선 확인 필요.', 'https://www.sisajournal-e.com/news/articleViewAmp.html?idxno=425490')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">SK하이닉스 (000660)</span>
+          <span class="stock-chg chg-up">+2.46%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">1,291,000원 (KRX)</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">외인 순매수 1위(+3,613억원) 및 내년 HBM TSV 생산능력 42% 증설 전망으로 5거래일 연속 상승 마감.
+간밤 MU(-1.65%)·SKHY(-1.94%) 조정과 5일 연속 상승 피로감이 리스크이며 1,250,000원 지지선 확인 필요.</div>
+      </div>
+      <div class="stock-card" data-dir="down" style="background: #EA002C38; border: 1px solid #EA002C;" onclick="openStockModal('SK하이닉스 ADR (SKHY)', '$131.38 (-1.94%)', '전일 +5.12% 급등 이후 미국 반도체 섹터 전반의 차익실현과 엔비디아 청문회 경계감 속에 약세 마감.
+미 의회 수출규제 논의 및 금리 5.08% 부담이 리스크이며 $130.00 심리적 지지선 방어 여부가 관건.', 'https://www.google.com/finance/quote/SKHY:NASDAQ')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">SK하이닉스 ADR (SKHY)</span>
+          <span class="stock-chg chg-down">-1.94%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$131.38</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">전일 +5.12% 급등 이후 미국 반도체 섹터 전반의 차익실현과 엔비디아 청문회 경계감 속에 약세 마감.
+미 의회 수출규제 논의 및 금리 5.08% 부담이 리스크이며 $130.00 심리적 지지선 방어 여부가 관건.</div>
+      </div>
+      <div class="stock-card" data-dir="down" style="background: #76B90038; border: 1px solid #76B900;" onclick="openStockModal('엔비디아 (NVDA)', '$151.72 (-2.98%)', '젠슨 황 CEO 하원 비공개 증언에 대한 의원들의 비판(칩 중국 우회 유입 추궁)과 오늘(12/3) 상원 공개 청문회 앞둔 경계로 3% 하락.
+상원 청문회 발언 및 추가 제재 여부가 최대 리스크이며 $150.00(장중 저점 $149.22) 지지선 이탈 여부 주시.', 'https://www.tradingkey.com/analysis/stocks/us-stocks/262331057-nvidia-gains-through-huang-closed-door-session-nvda-channel-top-155-07-december-2-2026-tradingkey')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">엔비디아 (NVDA)</span>
+          <span class="stock-chg chg-down">-2.98%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$151.72</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">젠슨 황 CEO 하원 비공개 증언에 대한 의원들의 비판(칩 중국 우회 유입 추궁)과 오늘(12/3) 상원 공개 청문회 앞둔 경계로 3% 하락.
+상원 청문회 발언 및 추가 제재 여부가 최대 리스크이며 $150.00(장중 저점 $149.22) 지지선 이탈 여부 주시.</div>
+      </div>
+      <div class="stock-card" data-dir="up" style="background: #E8212738; border: 1px solid #E82127;" onclick="openStockModal('테슬라 (TSLA)', '$424.59 (+0.03%)', '오늘(12/3) 연례 주총을 앞두고 SpaceX 합병 기대감과 기술주 조정 압력이 맞물리며 강보합 마감.
+주총 안건에 합병 투표가 없고 선행 PER 190배 고밸류 부담이 리스크이며 $415.00 지지선 유지 여부 확인.', 'https://pluang.com/en/news-feed/potensi-merger-tesla-spacex-beri-keuntungan-bagi-pemegang-saham')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">테슬라 (TSLA)</span>
+          <span class="stock-chg chg-up">+0.03%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$424.59</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">오늘(12/3) 연례 주총을 앞두고 SpaceX 합병 기대감과 기술주 조정 압력이 맞물리며 강보합 마감.
+주총 안건에 합병 투표가 없고 선행 PER 190배 고밸류 부담이 리스크이며 $415.00 지지선 유지 여부 확인.</div>
+      </div>
+      <div class="stock-card" data-dir="down" style="background: #4285F438; border: 1px solid #4285F4;" onclick="openStockModal('알파벳 (GOOGL)', '$291.63 (-2.78%)', '5년물 CDS 스프레드 사상 최고(95bp) 기록 등 AI 설비투자 자금조달·신용 경계감 부각으로 빅테크 중 낙폭 확대.
+2027년 이익 추정치 하향 및 채권시장 경계감이 리스크이며 $290.00 지지선 방어 여부가 핵심.', 'https://www.fool.com/investing/2026/12/01/is-google-s-rally-getting-ahead-of-reality/')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">알파벳 (GOOGL)</span>
+          <span class="stock-chg chg-down">-2.78%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$291.63</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">5년물 CDS 스프레드 사상 최고(95bp) 기록 등 AI 설비투자 자금조달·신용 경계감 부각으로 빅테크 중 낙폭 확대.
+2027년 이익 추정치 하향 및 채권시장 경계감이 리스크이며 $290.00 지지선 방어 여부가 핵심.</div>
+      </div>
+      <div class="stock-card" data-dir="down" style="background: #0668E138; border: 1px solid #0668E1;" onclick="openStockModal('메타 (META)', '$646.30 (-0.26%)', '나스닥(-0.45%) 약세 속에서도 장중 낙폭을 대부분 만회하며 $646선에서 약보합으로 견조하게 마감.
+美 국채 10년물 5.08% 재상승에 따른 성장주 밸류에이션 압박이 리스크이며 $637.00 지지선 주시.', 'https://www.google.com/finance/quote/META:NASDAQ')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">메타 (META)</span>
+          <span class="stock-chg chg-down">-0.26%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$646.30</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">나스닥(-0.45%) 약세 속에서도 장중 낙폭을 대부분 만회하며 $646선에서 약보합으로 견조하게 마감.
+美 국채 10년물 5.08% 재상승에 따른 성장주 밸류에이션 압박이 리스크이며 $637.00 지지선 주시.</div>
+      </div>
+      <div class="stock-card" data-dir="neutral" style="background: #FF990038; border: 1px solid #FF9900;" onclick="openStockModal('아마존 (AMZN)', '$262.47 (0.00%)', '$130억~$150억 규모 전환사채 발행 이슈와 기술주 변동성 속에서도 $262.47 보합 마감하며 방어력 입증.
+대규모 채권 발행 희석 부담 및 금리 상승이 리스크이며 $260.00 지지선 안착 여부 확인.', 'https://www.google.com/finance/quote/AMZN:NASDAQ')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">아마존 (AMZN)</span>
+          <span class="stock-chg chg-neutral">0.00%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$262.47</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">$130억~$150억 규모 전환사채 발행 이슈와 기술주 변동성 속에서도 $262.47 보합 마감하며 방어력 입증.
+대규모 채권 발행 희석 부담 및 금리 상승이 리스크이며 $260.00 지지선 안착 여부 확인.</div>
+      </div>
+      <div class="stock-card" data-dir="down" style="background: #0077C838; border: 1px solid #0077C8;" onclick="openStockModal('마이크론 (MU)', '$719.51 (-1.65%)', '전일 +5.96% 급등과 마벨(-6%) 가이던스 여파로 장중 $759까지 올랐다가 차익실현 매물에 -1.65% 반락.
+반도체 섹터 단기 변동성과 엔비디아 청문회 여파가 리스크이며 $712.00·$700.00 지지선 주시.', 'https://www.google.com/finance/quote/MU:NASDAQ')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">마이크론 (MU)</span>
+          <span class="stock-chg chg-down">-1.65%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$719.51</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">전일 +5.96% 급등과 마벨(-6%) 가이던스 여파로 장중 $759까지 올랐다가 차익실현 매물에 -1.65% 반락.
+반도체 섹터 단기 변동성과 엔비디아 청문회 여파가 리스크이며 $712.00·$700.00 지지선 주시.</div>
+      </div>
+      <div class="stock-card" data-dir="up" style="background: #94a3b838; border: 1px solid #94a3b8;" onclick="openStockModal('팔란티어 (PLTR)', '$183.84 (+1.82%)', '하드웨어·반도체 조정 속에서도 전일 월가 매수 커버리지 모멘텀과 AI 소프트웨어 수요 기대로 1.82% 추가 상승.
+선행 PER 128배대 고밸류에이션과 장후 스노우플레이크 실적 반응이 변수이며 $179.90 지지선 주시.', 'https://www.google.com/finance/quote/PLTR:NASDAQ')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">팔란티어 (PLTR)</span>
+          <span class="stock-chg chg-up">+1.82%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$183.84</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">하드웨어·반도체 조정 속에서도 전일 월가 매수 커버리지 모멘텀과 AI 소프트웨어 수요 기대로 1.82% 추가 상승.
+선행 PER 128배대 고밸류에이션과 장후 스노우플레이크 실적 반응이 변수이며 $179.90 지지선 주시.</div>
+      </div>
+      <div class="stock-card" data-dir="up" style="background: #006B5438; border: 1px solid #006B54;" onclick="openStockModal('GE 버노바 (GEV)', '$819.28 (+2.06%)', '다우지수(+0.63%) 강세와 전력망·AI 에너지 인프라 투자 수요 지속에 힘입어 $819선까지 이틀 연속 상승.
+풍력 부문 적자 확대($4~5억)와 가스터빈 수주 둔화 우려가 리스크이며 $787.00 지지선 확인 필요.', 'https://www.tradingkey.com/news/market-movers/262330224-market-movers-gev-20261201')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">GE 버노바 (GEV)</span>
+          <span class="stock-chg chg-up">+2.06%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$819.28</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">다우지수(+0.63%) 강세와 전력망·AI 에너지 인프라 투자 수요 지속에 힘입어 $819선까지 이틀 연속 상승.
+풍력 부문 적자 확대($4~5억)와 가스터빈 수주 둔화 우려가 리스크이며 $787.00 지지선 확인 필요.</div>
+      </div>
+      <div class="stock-card" data-dir="down" style="background: #10B98138; border: 1px solid #10B981;" onclick="openStockModal('블룸 에너지 (BE)', '$225.79 (-0.62%)', 'SpaceX 4.3GW 연료전지 허가 모멘텀으로 장 초반 -3.6% 급락을 빠르게 만회하며 $225선 약보합 선방.
+정식 공급계약 미체결 및 텍사스 규제 승인 대기·고밸류(PER 140배)가 리스크이며 $214.50 지지선 주시.', 'https://www.schwab.com/learn/story/stock-market-update-open')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">블룸 에너지 (BE)</span>
+          <span class="stock-chg chg-down">-0.62%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$225.79</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">SpaceX 4.3GW 연료전지 허가 모멘텀으로 장 초반 -3.6% 급락을 빠르게 만회하며 $225선 약보합 선방.
+정식 공급계약 미체결 및 텍사스 규제 승인 대기·고밸류(PER 140배)가 리스크이며 $214.50 지지선 주시.</div>
+      </div>
+      <div class="stock-card" data-dir="down" style="background: #00569638; border: 1px solid #005696;" onclick="openStockModal('웨스턴 디지털 (WDC)', '$323.20 (-4.19%)', '마벨 실적 이후 AI 데이터센터·스토리지 섹터 전반의 차익실현 매물이 집중되며 샌디스크 등과 함께 4%대 하락.
+도시바 HDD 증설 경쟁 및 내부자 매도·목표가 하향 부담이 리스크이며 $320.00 지지선 방어 여부가 관건.', 'https://www.google.com/finance/quote/WDC:NASDAQ')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">웨스턴 디지털 (WDC)</span>
+          <span class="stock-chg chg-down">-4.19%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$323.20</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">마벨 실적 이후 AI 데이터센터·스토리지 섹터 전반의 차익실현 매물이 집중되며 샌디스크 등과 함께 4%대 하락.
+도시바 HDD 증설 경쟁 및 내부자 매도·목표가 하향 부담이 리스크이며 $320.00 지지선 방어 여부가 관건.</div>
+      </div>
+      <div class="stock-card" data-dir="up" style="background: #D9775738; border: 1px solid #D97757;" onclick="openStockModal('앤스로픽 (ANT)', '$111.78 (+0.92%)', '자사 AI의 이론적 암호 해독 가능성 발표로 장 초반 -3.7% 하락했으나 저가 매수세 유입으로 +0.92% 상승 반전.
+사이버보안 규제 논란과 IPO 직후 높은 일중 변동성($106~$114)이 리스크이며 $106.30 지지선 주시.', 'https://www.actionnewsjax.com/news/business/asian-stocks-mostly/NMKGP4ADC4ZRZLPWLBHJ3QAUJM/?outputType=amp')">
+        <div class="stock-header">
+          <span class="stock-name" style="color:#ffffff;">앤스로픽 (ANT)</span>
+          <span class="stock-chg chg-up">+0.92%</span>
+        </div>
+        <div class="stock-sub" style="color:#cbd5e1;">$111.78</div>
+        <div class="stock-snippet" style="color:#e2e8f0;">자사 AI의 이론적 암호 해독 가능성 발표로 장 초반 -3.7% 하락했으나 저가 매수세 유입으로 +0.92% 상승 반전.
+사이버보안 규제 논란과 IPO 직후 높은 일중 변동성($106~$114)이 리스크이며 $106.30 지지선 주시.</div>
+      </div>
+    </div>
+
+    <!-- Cumulative Binary Evaluation Chart (Replaces Plain Table) -->
+    <div class="section-title">
+      <div>누적 적중 추이</div>
+      <button class="btn-rawdata" onclick="openRawDataModal()">로그</button>
+    </div>
+    <div class="chart-box">
+      <div class="chart-header">
+        <div class="chart-kpi">
+          <div><span class="kpi-num">23.3%</span> <span class="kpi-sub">누적 적중률</span></div>
+          <div style="font-size:0.9rem; color:#cbd5e1;">총 30회 중 <strong style="color:#10b981;">적중(⭕) 7회</strong> / <strong style="color:#ef4444;">실패(❌) 23회</strong></div>
+        </div>
+        <div style="font-size:0.75rem; color:var(--text-dim);">최근 25거래일 일별 적중 타임라인</div>
+      </div>
+      
+      <div style="margin-bottom:14px; background:#10b98122; border:1px solid #10b981; border-radius:12px; padding:12px 14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <span style="font-size:0.92rem; font-weight:800; color:#ffffff;">코스피 (KOSPI)</span>
+          <span style="display:inline-flex; flex-wrap:wrap; gap:8px; font-size:0.71rem; color:#cbd5e1; align-items:center;">
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(239,68,68,0.65);border:1px solid #ef4444;vertical-align:middle;margin-right:3px;"></i>상승</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(59,130,246,0.65);border:1px solid #3b82f6;vertical-align:middle;margin-right:3px;"></i>하락</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(100,116,139,0.5);border:1px solid #64748b;vertical-align:middle;margin-right:3px;"></i>유보</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;border:1px solid #fff;vertical-align:middle;margin-right:3px;"></i>적중</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;border:1px solid #fff;vertical-align:middle;margin-right:3px;"></i>이탈</span>
+          </span>
+        </div>
+        <div class="chart-tip-bar" style="font-size:0.75rem; color:#e2e8f0; font-weight:600; background:rgba(15,23,42,0.72); border:1px solid rgba(148,163,184,0.2); border-radius:6px; padding:5px 9px; margin-bottom:8px;">12.02 (수) | 예측: +1.50%~+6.93%(▲82%) / 실제: +1.22% (⭕ 적중)</div>
+        <svg viewBox="0 0 920 240" style="width:100%; height:auto; display:block;" preserveAspectRatio="xMidYMid meet">
+          <rect x="48" y="20" width="854" height="102.4" fill="rgba(239, 68, 68, 0.05)" /><rect x="48" y="122.4" width="854" height="89.6" fill="rgba(59, 130, 246, 0.05)" /><line x1="48" y1="199.2" x2="902" y2="199.2" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="202.7" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-6%</text><line x1="48" y1="173.6" x2="902" y2="173.6" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="177.1" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-4%</text><line x1="48" y1="148.0" x2="902" y2="148.0" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="151.5" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-2%</text><line x1="48" y1="122.4" x2="902" y2="122.4" stroke="#94a3b8" stroke-width="1.7"  /><text x="41" y="125.9" text-anchor="end" font-size="10" fill="#f8fafc" font-family="ui-monospace,monospace" font-weight="800">0.0%</text><line x1="48" y1="96.8" x2="902" y2="96.8" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="100.3" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+2%</text><line x1="48" y1="71.2" x2="902" y2="71.2" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="74.7" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+4%</text><line x1="48" y1="45.6" x2="902" y2="45.6" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="49.1" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+6%</text><line x1="48" y1="20.0" x2="902" y2="20.0" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="23.5" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+8%</text><line x1="48" y1="122.4" x2="902" y2="122.4" stroke="#94a3b8" stroke-width="1.7" />
+          <polyline fill="none" stroke="rgba(148, 163, 184, 0.35)" stroke-width="1.4" points="62.2,132.0 90.7,135.8 119.2,120.5 147.6,111.9 176.1,128.2 204.6,110.2 233.0,130.7 261.5,139.7 290.0,93.7 318.4,120.5 346.9,129.4 375.4,190.0 403.8,199.5 432.3,132.8 460.8,66.2 489.2,89.1 517.7,130.2 546.2,134.9 574.6,168.4 603.1,155.6 631.6,96.9 660.0,104.6 688.5,189.1 717.0,164.8 745.4,41.5 773.9,201.2 802.4,118.7 830.8,42.9 859.3,106.9 887.8,106.8" />
+          <g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.21 (수) | 예측: -0.2%~+0.4% / 실제: -0.75% (― 유보)')" onclick="showChartTip(this, '10.21 (수) | 예측: -0.2%~+0.4% / 실제: -0.75% (― 유보)')"><title>10.21 (수) | 예측: -0.2%~+0.4% / 실제: -0.75% (― 유보)</title><rect class="hl-col" x="48.0" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="54.5" y="117.3" width="15.4" height="7.7" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="53.5" y1="121.1" x2="70.9" y2="121.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="62.2" cy="132.0" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="62.2" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.21</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.22 (목) | 예측: -0.6%~-1.2% / 실제: -1.05% (⭕ 적중)')" onclick="showChartTip(this, '10.22 (목) | 예측: -0.6%~-1.2% / 실제: -1.05% (⭕ 적중)')"><title>10.22 (목) | 예측: -0.6%~-1.2% / 실제: -1.05% (⭕ 적중)</title><rect class="hl-col" x="76.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="83.0" y="130.1" width="15.4" height="7.7" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="82.0" y1="133.9" x2="99.4" y2="133.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="90.7" cy="135.8" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.23 (금) | 예측: +0.4%~+1.0% / 실제: +0.15% (⭕ 적중)')" onclick="showChartTip(this, '10.23 (금) | 예측: +0.4%~+1.0% / 실제: +0.15% (⭕ 적중)')"><title>10.23 (금) | 예측: +0.4%~+1.0% / 실제: +0.15% (⭕ 적중)</title><rect class="hl-col" x="104.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="111.5" y="109.6" width="15.4" height="7.7" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="110.5" y1="113.4" x2="127.9" y2="113.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="119.2" cy="120.5" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.26 (월) | 예측: +0.5%~+1.1% / 실제: +0.82% (⭕ 적중)')" onclick="showChartTip(this, '10.26 (월) | 예측: +0.5%~+1.1% / 실제: +0.82% (⭕ 적중)')"><title>10.26 (월) | 예측: +0.5%~+1.1% / 실제: +0.82% (⭕ 적중)</title><rect class="hl-col" x="133.4" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="139.9" y="108.3" width="15.4" height="7.7" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="138.9" y1="112.2" x2="156.3" y2="112.2" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="147.6" cy="111.9" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="147.6" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.26</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.27 (화) | 예측: +0.3%~+0.8% / 실제: -0.45% (❌ 이탈)')" onclick="showChartTip(this, '10.27 (화) | 예측: +0.3%~+0.8% / 실제: -0.45% (❌ 이탈)')"><title>10.27 (화) | 예측: +0.3%~+0.8% / 실제: -0.45% (❌ 이탈)</title><rect class="hl-col" x="161.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="168.4" y="112.2" width="15.4" height="6.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="167.4" y1="115.4" x2="184.8" y2="115.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="176.1" cy="128.2" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.28 (수) | 예측: -0.4%~+0.2% / 실제: +0.95% (― 유보)')" onclick="showChartTip(this, '10.28 (수) | 예측: -0.4%~+0.2% / 실제: +0.95% (― 유보)')"><title>10.28 (수) | 예측: -0.4%~+0.2% / 실제: +0.95% (― 유보)</title><rect class="hl-col" x="190.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="196.9" y="119.8" width="15.4" height="7.7" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="195.9" y1="123.7" x2="213.3" y2="123.7" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="204.6" cy="110.2" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.29 (목) | 예측: +0.4%~+0.9% / 실제: -0.65% (❌ 이탈)')" onclick="showChartTip(this, '10.29 (목) | 예측: +0.4%~+0.9% / 실제: -0.65% (❌ 이탈)')"><title>10.29 (목) | 예측: +0.4%~+0.9% / 실제: -0.65% (❌ 이탈)</title><rect class="hl-col" x="218.8" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="225.3" y="110.9" width="15.4" height="6.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="224.3" y1="114.1" x2="241.7" y2="114.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="233.0" cy="130.7" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /><text x="233.0" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.29</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.30 (금) | 예측: -0.5%~-1.2% / 실제: -1.35% (⭕ 적중)')" onclick="showChartTip(this, '10.30 (금) | 예측: -0.5%~-1.2% / 실제: -1.35% (⭕ 적중)')"><title>10.30 (금) | 예측: -0.5%~-1.2% / 실제: -1.35% (⭕ 적중)</title><rect class="hl-col" x="247.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="253.8" y="128.8" width="15.4" height="9.0" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="252.8" y1="133.3" x2="270.2" y2="133.3" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="261.5" cy="139.7" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.02 (월) | 예측: +0.8%~+1.5% / 실제: +2.24% (⭕ 적중)')" onclick="showChartTip(this, '11.02 (월) | 예측: +0.8%~+1.5% / 실제: +2.24% (⭕ 적중)')"><title>11.02 (월) | 예측: +0.8%~+1.5% / 실제: +2.24% (⭕ 적중)</title><rect class="hl-col" x="275.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="282.3" y="103.2" width="15.4" height="9.0" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="281.3" y1="107.7" x2="298.7" y2="107.7" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="290.0" cy="93.7" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.03 (화) | 예측: -0.2%~+0.5% / 실제: +0.15% (⭕ 적중)')" onclick="showChartTip(this, '11.03 (화) | 예측: -0.2%~+0.5% / 실제: +0.15% (⭕ 적중)')"><title>11.03 (화) | 예측: -0.2%~+0.5% / 실제: +0.15% (⭕ 적중)</title><rect class="hl-col" x="304.2" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="310.7" y="116.0" width="15.4" height="9.0" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="309.7" y1="120.5" x2="327.1" y2="120.5" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="318.4" cy="120.5" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="318.4" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.03</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.04 (수) | 예측: +0.4%~+1.0% / 실제: -0.55% (❌ 이탈)')" onclick="showChartTip(this, '11.04 (수) | 예측: +0.4%~+1.0% / 실제: -0.55% (❌ 이탈)')"><title>11.04 (수) | 예측: +0.4%~+1.0% / 실제: -0.55% (❌ 이탈)</title><rect class="hl-col" x="332.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="339.2" y="109.6" width="15.4" height="7.7" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="338.2" y1="113.4" x2="355.6" y2="113.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="346.9" cy="129.4" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.05 (목) | 예측: +0.3%~+0.8% / 실제: -5.28% (❌ 이탈)')" onclick="showChartTip(this, '11.05 (목) | 예측: +0.3%~+0.8% / 실제: -5.28% (❌ 이탈)')"><title>11.05 (목) | 예측: +0.3%~+0.8% / 실제: -5.28% (❌ 이탈)</title><rect class="hl-col" x="361.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="367.7" y="112.2" width="15.4" height="6.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="366.7" y1="115.4" x2="384.1" y2="115.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="375.4" cy="190.0" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.06 (금) | 예측: -0.5%~+0.5% / 실제: -6.02% (― 유보)')" onclick="showChartTip(this, '11.06 (금) | 예측: -0.5%~+0.5% / 실제: -6.02% (― 유보)')"><title>11.06 (금) | 예측: -0.5%~+0.5% / 실제: -6.02% (― 유보)</title><rect class="hl-col" x="389.6" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="396.1" y="116.0" width="15.4" height="12.8" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="395.1" y1="122.4" x2="412.5" y2="122.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="403.8" cy="199.5" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="403.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.06</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.09 (월) | 예측: +1.2%~+2.8% / 실제: -0.81% (❌ 이탈)')" onclick="showChartTip(this, '11.09 (월) | 예측: +1.2%~+2.8% / 실제: -0.81% (❌ 이탈)')"><title>11.09 (월) | 예측: +1.2%~+2.8% / 실제: -0.81% (❌ 이탈)</title><rect class="hl-col" x="418.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="424.6" y="86.6" width="15.4" height="20.5" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="423.6" y1="96.8" x2="441.0" y2="96.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="432.3" cy="132.8" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.10 (화) | 예측: +1.5%~+3.0% / 실제: +4.39% (⭕ 적중)')" onclick="showChartTip(this, '11.10 (화) | 예측: +1.5%~+3.0% / 실제: +4.39% (⭕ 적중)')"><title>11.10 (화) | 예측: +1.5%~+3.0% / 실제: +4.39% (⭕ 적중)</title><rect class="hl-col" x="446.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="453.1" y="84.0" width="15.4" height="19.2" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="452.1" y1="93.6" x2="469.5" y2="93.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="460.8" cy="66.2" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.11 (수) | 예측: -1.0%~+0.5% / 실제: +2.60% (― 유보)')" onclick="showChartTip(this, '11.11 (수) | 예측: -1.0%~+0.5% / 실제: +2.60% (― 유보)')"><title>11.11 (수) | 예측: -1.0%~+0.5% / 실제: +2.60% (― 유보)</title><rect class="hl-col" x="475.0" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="481.5" y="116.0" width="15.4" height="19.2" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="480.5" y1="125.6" x2="497.9" y2="125.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="489.2" cy="89.1" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="489.2" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.11</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.12 (목) | 예측: +1.2%~+2.8% / 실제: -0.61% (❌ 이탈)')" onclick="showChartTip(this, '11.12 (목) | 예측: +1.2%~+2.8% / 실제: -0.61% (❌ 이탈)')"><title>11.12 (목) | 예측: +1.2%~+2.8% / 실제: -0.61% (❌ 이탈)</title><rect class="hl-col" x="503.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="510.0" y="86.6" width="15.4" height="20.5" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="509.0" y1="96.8" x2="526.4" y2="96.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="517.7" cy="130.2" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.13 (금) | 예측: -0.8%~+0.6% / 실제: -0.98% (― 유보)')" onclick="showChartTip(this, '11.13 (금) | 예측: -0.8%~+0.6% / 실제: -0.98% (― 유보)')"><title>11.13 (금) | 예측: -0.8%~+0.6% / 실제: -0.98% (― 유보)</title><rect class="hl-col" x="531.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="538.5" y="114.7" width="15.4" height="17.9" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="537.5" y1="123.7" x2="554.9" y2="123.7" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="546.2" cy="134.9" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.16 (월) | 예측: -1.8% ~ +0.4% / 실제: -3.59% (― 유보)')" onclick="showChartTip(this, '11.16 (월) | 예측: -1.8% ~ +0.4% / 실제: -3.59% (― 유보)')"><title>11.16 (월) | 예측: -1.8% ~ +0.4% / 실제: -3.59% (― 유보)</title><rect class="hl-col" x="560.4" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="566.9" y="117.3" width="15.4" height="28.2" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="565.9" y1="131.4" x2="583.3" y2="131.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="574.6" cy="168.4" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="574.6" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.16</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.17 (화) | 예측: -3.2%~+0.8% / 실제: -2.59% (⭕ 적중)')" onclick="showChartTip(this, '11.17 (화) | 예측: -3.2%~+0.8% / 실제: -2.59% (⭕ 적중)')"><title>11.17 (화) | 예측: -3.2%~+0.8% / 실제: -2.59% (⭕ 적중)</title><rect class="hl-col" x="588.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="595.4" y="112.2" width="15.4" height="51.2" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="594.4" y1="137.8" x2="611.8" y2="137.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="603.1" cy="155.6" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.18 (수) | 예측: -1.8%~+2.2% / 실제: +1.99% (⭕ 적중)')" onclick="showChartTip(this, '11.18 (수) | 예측: -1.8%~+2.2% / 실제: +1.99% (⭕ 적중)')"><title>11.18 (수) | 예측: -1.8%~+2.2% / 실제: +1.99% (⭕ 적중)</title><rect class="hl-col" x="617.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="623.9" y="94.2" width="15.4" height="51.2" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="622.9" y1="119.8" x2="640.3" y2="119.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="631.6" cy="96.9" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.19 (목) | 예측: -2.0%~+0.2%(down) / 실제: +1.39%(5,137.89) (❌ 이탈)')" onclick="showChartTip(this, '11.19 (목) | 예측: -2.0%~+0.2%(down) / 실제: +1.39%(5,137.89) (❌ 이탈)')"><title>11.19 (목) | 예측: -2.0%~+0.2%(down) / 실제: +1.39%(5,137.89) (❌ 이탈)</title><rect class="hl-col" x="645.8" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="652.3" y="119.8" width="15.4" height="28.2" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="651.3" y1="133.9" x2="668.7" y2="133.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="660.0" cy="104.6" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /><text x="660.0" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.19</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.20 (금) | 예측: -2.2%~+0.1%(down) / 실제: -5.21%(4,869.96) (⭕ 적중)')" onclick="showChartTip(this, '11.20 (금) | 예측: -2.2%~+0.1%(down) / 실제: -5.21%(4,869.96) (⭕ 적중)')"><title>11.20 (금) | 예측: -2.2%~+0.1%(down) / 실제: -5.21%(4,869.96) (⭕ 적중)</title><rect class="hl-col" x="674.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="680.8" y="121.1" width="15.4" height="29.4" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="679.8" y1="135.8" x2="697.2" y2="135.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="688.5" cy="189.1" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.23 (월) | 예측: -3.2%~+0.2%(down) / 실제: -3.31% (⭕ 적중)')" onclick="showChartTip(this, '11.23 (월) | 예측: -3.2%~+0.2%(down) / 실제: -3.31% (⭕ 적중)')"><title>11.23 (월) | 예측: -3.2%~+0.2%(down) / 실제: -3.31% (⭕ 적중)</title><rect class="hl-col" x="702.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="709.3" y="119.8" width="15.4" height="43.5" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="708.3" y1="141.6" x2="725.7" y2="141.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="717.0" cy="164.8" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.24 (화) | 예측: +0.7%~+2.9%(up) / 실제: +6.32%(5,006.03) (⭕ 적중)')" onclick="showChartTip(this, '11.24 (화) | 예측: +0.7%~+2.9%(up) / 실제: +6.32%(5,006.03) (⭕ 적중)')"><title>11.24 (화) | 예측: +0.7%~+2.9%(up) / 실제: +6.32%(5,006.03) (⭕ 적중)</title><rect class="hl-col" x="731.2" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="737.7" y="85.3" width="15.4" height="28.2" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="736.7" y1="99.4" x2="754.1" y2="99.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="745.4" cy="41.5" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="745.4" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.24</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.25 (수) | 예측: -2.7%~-0.7%(down) / 실제: -6.16%(4,697.51) (⭕ 적중)')" onclick="showChartTip(this, '11.25 (수) | 예측: -2.7%~-0.7%(down) / 실제: -6.16%(4,697.51) (⭕ 적중)')"><title>11.25 (수) | 예측: -2.7%~-0.7%(down) / 실제: -6.16%(4,697.51) (⭕ 적중)</title><rect class="hl-col" x="759.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="766.2" y="131.4" width="15.4" height="25.6" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="765.2" y1="144.2" x2="782.6" y2="144.2" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="773.9" cy="201.2" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.26 (목) | 예측: -0.5%~+0.6% / 실제: +0.29% (⭕ 적중)')" onclick="showChartTip(this, '11.26 (목) | 예측: -0.5%~+0.6% / 실제: +0.29% (⭕ 적중)')"><title>11.26 (목) | 예측: -0.5%~+0.6% / 실제: +0.29% (⭕ 적중)</title><rect class="hl-col" x="788.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="794.7" y="114.7" width="15.4" height="14.1" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="793.7" y1="121.8" x2="811.1" y2="121.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="802.4" cy="118.7" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.30 (월) | 예측: +1.57%~+6.72%(▲79%) / 실제: +6.21% (⭕ 적중)')" onclick="showChartTip(this, '11.30 (월) | 예측: +1.57%~+6.72%(▲79%) / 실제: +6.21% (⭕ 적중)')"><title>11.30 (월) | 예측: +1.57%~+6.72%(▲79%) / 실제: +6.21% (⭕ 적중)</title><rect class="hl-col" x="816.6" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="823.1" y="36.4" width="15.4" height="65.9" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="822.1" y1="69.3" x2="839.5" y2="69.3" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="830.8" cy="42.9" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="830.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.30</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '12.01 (화) | 예측: +0.79%~+5.44%(▲66%) / 실제: +1.21% (⭕ 적중)')" onclick="showChartTip(this, '12.01 (화) | 예측: +0.79%~+5.44%(▲66%) / 실제: +1.21% (⭕ 적중)')"><title>12.01 (화) | 예측: +0.79%~+5.44%(▲66%) / 실제: +1.21% (⭕ 적중)</title><rect class="hl-col" x="845.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="851.6" y="52.8" width="15.4" height="59.5" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="850.6" y1="82.5" x2="868.0" y2="82.5" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="859.3" cy="106.9" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '12.02 (수) | 예측: +1.50%~+6.93%(▲82%) / 실제: +1.22% (⭕ 적중)')" onclick="showChartTip(this, '12.02 (수) | 예측: +1.50%~+6.93%(▲82%) / 실제: +1.22% (⭕ 적중)')"><title>12.02 (수) | 예측: +1.50%~+6.93%(▲82%) / 실제: +1.22% (⭕ 적중)</title><rect class="hl-col" x="873.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="880.1" y="33.7" width="15.4" height="69.5" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="879.1" y1="68.4" x2="896.5" y2="68.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="887.8" cy="106.8" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="887.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">12.02</text></g>
+        </svg>
+      </div>
+    
+      <div style="margin-bottom:14px; background:#2563eb22; border:1px solid #2563eb; border-radius:12px; padding:12px 14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <span style="font-size:0.92rem; font-weight:800; color:#ffffff;">삼성전자 (005930)</span>
+          <span style="display:inline-flex; flex-wrap:wrap; gap:8px; font-size:0.71rem; color:#cbd5e1; align-items:center;">
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(239,68,68,0.65);border:1px solid #ef4444;vertical-align:middle;margin-right:3px;"></i>상승</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(59,130,246,0.65);border:1px solid #3b82f6;vertical-align:middle;margin-right:3px;"></i>하락</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(100,116,139,0.5);border:1px solid #64748b;vertical-align:middle;margin-right:3px;"></i>유보</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;border:1px solid #fff;vertical-align:middle;margin-right:3px;"></i>적중</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;border:1px solid #fff;vertical-align:middle;margin-right:3px;"></i>이탈</span>
+          </span>
+        </div>
+        <div class="chart-tip-bar" style="font-size:0.75rem; color:#e2e8f0; font-weight:600; background:rgba(15,23,42,0.72); border:1px solid rgba(148,163,184,0.2); border-radius:6px; padding:5px 9px; margin-bottom:8px;">12.02 (수) | 예측: +1.34% ~ +7.50% (▲ 73%) / 실제: -0.62%(NXT 192,000) (❌ 이탈)</div>
+        <svg viewBox="0 0 920 240" style="width:100%; height:auto; display:block;" preserveAspectRatio="xMidYMid meet">
+          <rect x="48" y="20" width="854" height="78.5" fill="rgba(239, 68, 68, 0.05)" /><rect x="48" y="98.5" width="854" height="113.5" fill="rgba(59, 130, 246, 0.05)" /><line x1="48" y1="203.3" x2="902" y2="203.3" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="206.8" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-12%</text><line x1="48" y1="168.4" x2="902" y2="168.4" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="171.9" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-8%</text><line x1="48" y1="133.5" x2="902" y2="133.5" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="137.0" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-4%</text><line x1="48" y1="98.5" x2="902" y2="98.5" stroke="#94a3b8" stroke-width="1.7"  /><text x="41" y="102.0" text-anchor="end" font-size="10" fill="#f8fafc" font-family="ui-monospace,monospace" font-weight="800">0.0%</text><line x1="48" y1="63.6" x2="902" y2="63.6" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="67.1" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+4%</text><line x1="48" y1="28.7" x2="902" y2="28.7" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="32.2" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+8%</text><line x1="48" y1="98.5" x2="902" y2="98.5" stroke="#94a3b8" stroke-width="1.7" />
+          <polyline fill="none" stroke="rgba(148, 163, 184, 0.35)" stroke-width="1.4" points="62.2,109.0 90.7,110.3 119.2,100.7 147.6,90.3 176.1,105.5 204.6,86.3 233.0,108.6 261.5,113.8 290.0,73.7 318.4,95.9 346.9,104.7 375.4,159.8 403.8,154.0 432.3,93.0 460.8,57.2 489.2,67.4 517.7,90.1 546.2,106.9 574.6,137.6 603.1,129.6 631.6,76.6 660.0,88.7 688.5,159.7 717.0,127.6 745.4,72.0 773.9,202.2 802.4,94.4 830.8,40.1 859.3,84.4 887.8,104.0" />
+          <g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.21 (수) | 예측: -0.5%~+0.3% / 실제: -1.20% (― 유보)')" onclick="showChartTip(this, '10.21 (수) | 예측: -0.5%~+0.3% / 실제: -1.20% (― 유보)')"><title>10.21 (수) | 예측: -0.5%~+0.3% / 실제: -1.20% (― 유보)</title><rect class="hl-col" x="48.0" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="54.5" y="95.9" width="15.4" height="7.0" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="53.5" y1="99.4" x2="70.9" y2="99.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="62.2" cy="109.0" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="62.2" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.21</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.22 (목) | 예측: -0.8%~-1.5% / 실제: -1.35% (⭕ 적중)')" onclick="showChartTip(this, '10.22 (목) | 예측: -0.8%~-1.5% / 실제: -1.35% (⭕ 적중)')"><title>10.22 (목) | 예측: -0.8%~-1.5% / 실제: -1.35% (⭕ 적중)</title><rect class="hl-col" x="76.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="83.0" y="105.5" width="15.4" height="6.1" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="82.0" y1="108.6" x2="99.4" y2="108.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="90.7" cy="110.3" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.23 (금) | 예측: +0.5%~+1.2% / 실제: -0.25% (❌ 이탈)')" onclick="showChartTip(this, '10.23 (금) | 예측: +0.5%~+1.2% / 실제: -0.25% (❌ 이탈)')"><title>10.23 (금) | 예측: +0.5%~+1.2% / 실제: -0.25% (❌ 이탈)</title><rect class="hl-col" x="104.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="111.5" y="88.1" width="15.4" height="6.1" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="110.5" y1="91.1" x2="127.9" y2="91.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="119.2" cy="100.7" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.26 (월) | 예측: +0.6%~+1.4% / 실제: +0.95% (⭕ 적중)')" onclick="showChartTip(this, '10.26 (월) | 예측: +0.6%~+1.4% / 실제: +0.95% (⭕ 적중)')"><title>10.26 (월) | 예측: +0.6%~+1.4% / 실제: +0.95% (⭕ 적중)</title><rect class="hl-col" x="133.4" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="139.9" y="86.3" width="15.4" height="7.0" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="138.9" y1="89.8" x2="156.3" y2="89.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="147.6" cy="90.3" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="147.6" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.26</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.27 (화) | 예측: +0.4%~+1.0% / 실제: -0.80% (❌ 이탈)')" onclick="showChartTip(this, '10.27 (화) | 예측: +0.4%~+1.0% / 실제: -0.80% (❌ 이탈)')"><title>10.27 (화) | 예측: +0.4%~+1.0% / 실제: -0.80% (❌ 이탈)</title><rect class="hl-col" x="161.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="168.4" y="89.8" width="15.4" height="5.2" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="167.4" y1="92.4" x2="184.8" y2="92.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="176.1" cy="105.5" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.28 (수) | 예측: -0.5%~+0.5% / 실제: +1.40% (― 유보)')" onclick="showChartTip(this, '10.28 (수) | 예측: -0.5%~+0.5% / 실제: +1.40% (― 유보)')"><title>10.28 (수) | 예측: -0.5%~+0.5% / 실제: +1.40% (― 유보)</title><rect class="hl-col" x="190.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="196.9" y="94.2" width="15.4" height="8.7" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="195.9" y1="98.5" x2="213.3" y2="98.5" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="204.6" cy="86.3" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.29 (목) | 예측: +0.5%~+1.1% / 실제: -1.15% (❌ 이탈)')" onclick="showChartTip(this, '10.29 (목) | 예측: +0.5%~+1.1% / 실제: -1.15% (❌ 이탈)')"><title>10.29 (목) | 예측: +0.5%~+1.1% / 실제: -1.15% (❌ 이탈)</title><rect class="hl-col" x="218.8" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="225.3" y="88.9" width="15.4" height="5.2" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="224.3" y1="91.6" x2="241.7" y2="91.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="233.0" cy="108.6" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /><text x="233.0" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.29</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.30 (금) | 예측: -0.8%~-1.6% / 실제: -1.75% (⭕ 적중)')" onclick="showChartTip(this, '10.30 (금) | 예측: -0.8%~-1.6% / 실제: -1.75% (⭕ 적중)')"><title>10.30 (금) | 예측: -0.8%~-1.6% / 실제: -1.75% (⭕ 적중)</title><rect class="hl-col" x="247.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="253.8" y="105.5" width="15.4" height="7.0" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="252.8" y1="109.0" x2="270.2" y2="109.0" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="261.5" cy="113.8" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.02 (월) | 예측: +1.0%~+2.0% / 실제: +2.85% (⭕ 적중)')" onclick="showChartTip(this, '11.02 (월) | 예측: +1.0%~+2.0% / 실제: +2.85% (⭕ 적중)')"><title>11.02 (월) | 예측: +1.0%~+2.0% / 실제: +2.85% (⭕ 적중)</title><rect class="hl-col" x="275.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="282.3" y="81.1" width="15.4" height="8.7" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="281.3" y1="85.5" x2="298.7" y2="85.5" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="290.0" cy="73.7" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.03 (화) | 예측: -0.3%~+0.6% / 실제: +0.30% (⭕ 적중)')" onclick="showChartTip(this, '11.03 (화) | 예측: -0.3%~+0.6% / 실제: +0.30% (⭕ 적중)')"><title>11.03 (화) | 예측: -0.3%~+0.6% / 실제: +0.30% (⭕ 적중)</title><rect class="hl-col" x="304.2" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="310.7" y="93.3" width="15.4" height="7.9" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="309.7" y1="97.2" x2="327.1" y2="97.2" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="318.4" cy="95.9" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="318.4" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.03</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.04 (수) | 예측: +0.5%~+1.2% / 실제: -0.70% (❌ 이탈)')" onclick="showChartTip(this, '11.04 (수) | 예측: +0.5%~+1.2% / 실제: -0.70% (❌ 이탈)')"><title>11.04 (수) | 예측: +0.5%~+1.2% / 실제: -0.70% (❌ 이탈)</title><rect class="hl-col" x="332.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="339.2" y="88.1" width="15.4" height="6.1" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="338.2" y1="91.1" x2="355.6" y2="91.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="346.9" cy="104.7" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.05 (목) | 예측: +0.4%~+1.0% / 실제: -7.02% (❌ 이탈)')" onclick="showChartTip(this, '11.05 (목) | 예측: +0.4%~+1.0% / 실제: -7.02% (❌ 이탈)')"><title>11.05 (목) | 예측: +0.4%~+1.0% / 실제: -7.02% (❌ 이탈)</title><rect class="hl-col" x="361.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="367.7" y="89.8" width="15.4" height="5.2" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="366.7" y1="92.4" x2="384.1" y2="92.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="375.4" cy="159.8" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.06 (금) | 예측: -0.8%~+0.5% / 실제: -6.35% (― 유보)')" onclick="showChartTip(this, '11.06 (금) | 예측: -0.8%~+0.5% / 실제: -6.35% (― 유보)')"><title>11.06 (금) | 예측: -0.8%~+0.5% / 실제: -6.35% (― 유보)</title><rect class="hl-col" x="389.6" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="396.1" y="94.2" width="15.4" height="11.3" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="395.1" y1="99.9" x2="412.5" y2="99.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="403.8" cy="154.0" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="403.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.06</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.09 (월) | 예측: +1.2%~+3.8% / 실제: +0.64% (⭕ 적중)')" onclick="showChartTip(this, '11.09 (월) | 예측: +1.2%~+3.8% / 실제: +0.64% (⭕ 적중)')"><title>11.09 (월) | 예측: +1.2%~+3.8% / 실제: +0.64% (⭕ 적중)</title><rect class="hl-col" x="418.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="424.6" y="65.4" width="15.4" height="22.7" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="423.6" y1="76.7" x2="441.0" y2="76.7" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="432.3" cy="93.0" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.10 (화) | 예측: +1.2%~+3.5% / 실제: +4.74% (⭕ 적중)')" onclick="showChartTip(this, '11.10 (화) | 예측: +1.2%~+3.5% / 실제: +4.74% (⭕ 적중)')"><title>11.10 (화) | 예측: +1.2%~+3.5% / 실제: +4.74% (⭕ 적중)</title><rect class="hl-col" x="446.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="453.1" y="68.0" width="15.4" height="20.1" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="452.1" y1="78.0" x2="469.5" y2="78.0" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="460.8" cy="57.2" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.11 (수) | 예측: -1.2%~+1.0% / 실제: +3.57% (― 유보)')" onclick="showChartTip(this, '11.11 (수) | 예측: -1.2%~+1.0% / 실제: +3.57% (― 유보)')"><title>11.11 (수) | 예측: -1.2%~+1.0% / 실제: +3.57% (― 유보)</title><rect class="hl-col" x="475.0" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="481.5" y="89.8" width="15.4" height="19.2" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="480.5" y1="99.4" x2="497.9" y2="99.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="489.2" cy="67.4" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="489.2" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.11</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.12 (목) | 예측: +1.2%~+3.5% / 실제: +0.97% (⭕ 적중)')" onclick="showChartTip(this, '11.12 (목) | 예측: +1.2%~+3.5% / 실제: +0.97% (⭕ 적중)')"><title>11.12 (목) | 예측: +1.2%~+3.5% / 실제: +0.97% (⭕ 적중)</title><rect class="hl-col" x="503.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="510.0" y="68.0" width="15.4" height="20.1" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="509.0" y1="78.0" x2="526.4" y2="78.0" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="517.7" cy="90.1" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.13 (금) | 예측: -0.8%~+1.5% / 실제: -0.96% (― 유보)')" onclick="showChartTip(this, '11.13 (금) | 예측: -0.8%~+1.5% / 실제: -0.96% (― 유보)')"><title>11.13 (금) | 예측: -0.8%~+1.5% / 실제: -0.96% (― 유보)</title><rect class="hl-col" x="531.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="538.5" y="85.5" width="15.4" height="20.1" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="537.5" y1="95.5" x2="554.9" y2="95.5" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="546.2" cy="106.9" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.16 (월) | 예측: -1.5% ~ +0.8% / 실제: -4.47% (― 유보)')" onclick="showChartTip(this, '11.16 (월) | 예측: -1.5% ~ +0.8% / 실제: -4.47% (― 유보)')"><title>11.16 (월) | 예측: -1.5% ~ +0.8% / 실제: -4.47% (― 유보)</title><rect class="hl-col" x="560.4" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="566.9" y="91.6" width="15.4" height="20.1" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="565.9" y1="101.6" x2="583.3" y2="101.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="574.6" cy="137.6" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="574.6" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.16</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.17 (화) | 예측: -3.8%~+1.0% / 실제: -3.56% NXT (⭕ 적중)')" onclick="showChartTip(this, '11.17 (화) | 예측: -3.8%~+1.0% / 실제: -3.56% NXT (⭕ 적중)')"><title>11.17 (화) | 예측: -3.8%~+1.0% / 실제: -3.56% NXT (⭕ 적중)</title><rect class="hl-col" x="588.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="595.4" y="89.8" width="15.4" height="41.9" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="594.4" y1="110.8" x2="611.8" y2="110.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="603.1" cy="129.6" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.18 (수) | 예측: -2.2%~+2.6% / 실제: +2.52% NXT (⭕ 적중)')" onclick="showChartTip(this, '11.18 (수) | 예측: -2.2%~+2.6% / 실제: +2.52% NXT (⭕ 적중)')"><title>11.18 (수) | 예측: -2.2%~+2.6% / 실제: +2.52% NXT (⭕ 적중)</title><rect class="hl-col" x="617.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="623.9" y="75.9" width="15.4" height="41.9" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="622.9" y1="96.8" x2="640.3" y2="96.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="631.6" cy="76.6" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.19 (목) | 예측: -2.4%~+0.2%(down) / 실제: +1.13%(196,900원) (❌ 이탈)')" onclick="showChartTip(this, '11.19 (목) | 예측: -2.4%~+0.2%(down) / 실제: +1.13%(196,900원) (❌ 이탈)')"><title>11.19 (목) | 예측: -2.4%~+0.2%(down) / 실제: +1.13%(196,900원) (❌ 이탈)</title><rect class="hl-col" x="645.8" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="652.3" y="96.8" width="15.4" height="22.7" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="651.3" y1="108.1" x2="668.7" y2="108.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="660.0" cy="88.7" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /><text x="660.0" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.19</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.20 (금) | 예측: -2.6%~+0.1%(down) / 실제: -7.01%(183,100원) (⭕ 적중)')" onclick="showChartTip(this, '11.20 (금) | 예측: -2.6%~+0.1%(down) / 실제: -7.01%(183,100원) (⭕ 적중)')"><title>11.20 (금) | 예측: -2.6%~+0.1%(down) / 실제: -7.01%(183,100원) (⭕ 적중)</title><rect class="hl-col" x="674.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="680.8" y="97.7" width="15.4" height="23.6" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="679.8" y1="109.5" x2="697.2" y2="109.5" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="688.5" cy="159.7" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.23 (월) | 예측: -3.8%~+0.2%(down) / 실제: -3.33% NXT (⭕ 적중)')" onclick="showChartTip(this, '11.23 (월) | 예측: -3.8%~+0.2%(down) / 실제: -3.33% NXT (⭕ 적중)')"><title>11.23 (월) | 예측: -3.8%~+0.2%(down) / 실제: -3.33% NXT (⭕ 적중)</title><rect class="hl-col" x="702.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="709.3" y="96.8" width="15.4" height="34.9" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="708.3" y1="114.3" x2="725.7" y2="114.3" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="717.0" cy="127.6" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.24 (화) | 예측: +0.9%~+3.5%(up) / 실제: +3.04%(NXT 182,900) (⭕ 적중)')" onclick="showChartTip(this, '11.24 (화) | 예측: +0.9%~+3.5%(up) / 실제: +3.04%(NXT 182,900) (⭕ 적중)')"><title>11.24 (화) | 예측: +0.9%~+3.5%(up) / 실제: +3.04%(NXT 182,900) (⭕ 적중)</title><rect class="hl-col" x="731.2" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="737.7" y="68.0" width="15.4" height="22.7" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="736.7" y1="79.3" x2="754.1" y2="79.3" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="745.4" cy="72.0" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="745.4" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.24</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.25 (수) | 예측: -3.2%~-0.8%(down) / 실제: -11.88%(NXT 166,900) (⭕ 적중)')" onclick="showChartTip(this, '11.25 (수) | 예측: -3.2%~-0.8%(down) / 실제: -11.88%(NXT 166,900) (⭕ 적중)')"><title>11.25 (수) | 예측: -3.2%~-0.8%(down) / 실제: -11.88%(NXT 166,900) (⭕ 적중)</title><rect class="hl-col" x="759.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="766.2" y="105.5" width="15.4" height="20.9" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="765.2" y1="116.0" x2="782.6" y2="116.0" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="773.9" cy="202.2" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.26 (목) | 예측: 오전예측(neutral): +0.4% ~ +1.2% / 실제: +0.47%(NXT 171,500) (⭕ 적중)')" onclick="showChartTip(this, '11.26 (목) | 예측: 오전예측(neutral): +0.4% ~ +1.2% / 실제: +0.47%(NXT 171,500) (⭕ 적중)')"><title>11.26 (목) | 예측: 오전예측(neutral): +0.4% ~ +1.2% / 실제: +0.47%(NXT 171,500) (⭕ 적중)</title><rect class="hl-col" x="788.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="794.7" y="88.1" width="15.4" height="7.0" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="793.7" y1="91.6" x2="811.1" y2="91.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="802.4" cy="94.4" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.30 (월) | 예측: +1.69% ~ +8.68% (▲ 77%) / 실제: +6.70%(NXT 191,100) (⭕ 적중)')" onclick="showChartTip(this, '11.30 (월) | 예측: +1.69% ~ +8.68% (▲ 77%) / 실제: +6.70%(NXT 191,100) (⭕ 적중)')"><title>11.30 (월) | 예측: +1.69% ~ +8.68% (▲ 77%) / 실제: +6.70%(NXT 191,100) (⭕ 적중)</title><rect class="hl-col" x="816.6" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="823.1" y="22.8" width="15.4" height="61.0" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="822.1" y1="53.3" x2="839.5" y2="53.3" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="830.8" cy="40.1" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="830.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.30</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '12.01 (화) | 예측: +1.15% ~ +7.73% (▲ 61%) / 실제: +1.62%(NXT 194,800) (⭕ 적중)')" onclick="showChartTip(this, '12.01 (화) | 예측: +1.15% ~ +7.73% (▲ 61%) / 실제: +1.62%(NXT 194,800) (⭕ 적중)')"><title>12.01 (화) | 예측: +1.15% ~ +7.73% (▲ 61%) / 실제: +1.62%(NXT 194,800) (⭕ 적중)</title><rect class="hl-col" x="845.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="851.6" y="31.1" width="15.4" height="57.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="850.6" y1="59.8" x2="868.0" y2="59.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="859.3" cy="84.4" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '12.02 (수) | 예측: +1.34% ~ +7.50% (▲ 73%) / 실제: -0.62%(NXT 192,000) (❌ 이탈)')" onclick="showChartTip(this, '12.02 (수) | 예측: +1.34% ~ +7.50% (▲ 73%) / 실제: -0.62%(NXT 192,000) (❌ 이탈)')"><title>12.02 (수) | 예측: +1.34% ~ +7.50% (▲ 73%) / 실제: -0.62%(NXT 192,000) (❌ 이탈)</title><rect class="hl-col" x="873.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="880.1" y="33.1" width="15.4" height="53.8" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="879.1" y1="60.0" x2="896.5" y2="60.0" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="887.8" cy="104.0" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /><text x="887.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">12.02</text></g>
+        </svg>
+      </div>
+    
+      <div style="margin-bottom:14px; background:#EA002C22; border:1px solid #EA002C; border-radius:12px; padding:12px 14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <span style="font-size:0.92rem; font-weight:800; color:#ffffff;">SK하이닉스 (000660)</span>
+          <span style="display:inline-flex; flex-wrap:wrap; gap:8px; font-size:0.71rem; color:#cbd5e1; align-items:center;">
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(239,68,68,0.65);border:1px solid #ef4444;vertical-align:middle;margin-right:3px;"></i>상승</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(59,130,246,0.65);border:1px solid #3b82f6;vertical-align:middle;margin-right:3px;"></i>하락</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:rgba(100,116,139,0.5);border:1px solid #64748b;vertical-align:middle;margin-right:3px;"></i>유보</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;border:1px solid #fff;vertical-align:middle;margin-right:3px;"></i>적중</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;border:1px solid #fff;vertical-align:middle;margin-right:3px;"></i>이탈</span>
+          </span>
+        </div>
+        <div class="chart-tip-bar" style="font-size:0.75rem; color:#e2e8f0; font-weight:600; background:rgba(15,23,42,0.72); border:1px solid rgba(148,163,184,0.2); border-radius:6px; padding:5px 9px; margin-bottom:8px;">12.02 (수) | 예측: +2.64% ~ +11.75% (▲ 80%) / 실제: +0.40%(NXT 1,265,000) (⭕ 적중)</div>
+        <svg viewBox="0 0 920 240" style="width:100%; height:auto; display:block;" preserveAspectRatio="xMidYMid meet">
+          <rect x="48" y="20" width="854" height="96.0" fill="rgba(239, 68, 68, 0.05)" /><rect x="48" y="116.0" width="854" height="96.0" fill="rgba(59, 130, 246, 0.05)" /><line x1="48" y1="204.6" x2="902" y2="204.6" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="208.1" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-12%</text><line x1="48" y1="175.1" x2="902" y2="175.1" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="178.6" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-8%</text><line x1="48" y1="145.5" x2="902" y2="145.5" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="149.0" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">-4%</text><line x1="48" y1="116.0" x2="902" y2="116.0" stroke="#94a3b8" stroke-width="1.7"  /><text x="41" y="119.5" text-anchor="end" font-size="10" fill="#f8fafc" font-family="ui-monospace,monospace" font-weight="800">0.0%</text><line x1="48" y1="86.5" x2="902" y2="86.5" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="90.0" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+4%</text><line x1="48" y1="56.9" x2="902" y2="56.9" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="60.4" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+8%</text><line x1="48" y1="27.4" x2="902" y2="27.4" stroke="rgba(148, 163, 184, 0.22)" stroke-width="0.9" stroke-dasharray="3 4" /><text x="41" y="30.9" text-anchor="end" font-size="10" fill="#64748b" font-family="ui-monospace,monospace" font-weight="600">+12%</text><line x1="48" y1="116.0" x2="902" y2="116.0" stroke="#94a3b8" stroke-width="1.7" />
+          <polyline fill="none" stroke="rgba(148, 163, 184, 0.35)" stroke-width="1.4" points="62.2,126.7 90.7,130.0 119.2,113.0 147.6,103.1 176.1,123.0 204.6,102.3 233.0,127.1 261.5,137.0 290.0,90.9 318.4,114.2 346.9,124.1 375.4,183.6 403.8,193.1 432.3,113.4 460.8,66.6 489.2,76.4 517.7,124.6 546.2,138.4 574.6,174.3 603.1,129.2 631.6,79.0 660.0,90.8 688.5,159.7 717.0,137.3 745.4,96.9 773.9,207.9 802.4,98.1 830.8,23.5 859.3,86.8 887.8,113.0" />
+          <g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.21 (수) | 예측: -0.5%~+0.8% / 실제: -1.45% (― 유보)')" onclick="showChartTip(this, '10.21 (수) | 예측: -0.5%~+0.8% / 실제: -1.45% (― 유보)')"><title>10.21 (수) | 예측: -0.5%~+0.8% / 실제: -1.45% (― 유보)</title><rect class="hl-col" x="48.0" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="54.5" y="110.1" width="15.4" height="9.6" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="53.5" y1="114.9" x2="70.9" y2="114.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="62.2" cy="126.7" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="62.2" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.21</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.22 (목) | 예측: -1.2%~-2.2% / 실제: -1.90% (⭕ 적중)')" onclick="showChartTip(this, '10.22 (목) | 예측: -1.2%~-2.2% / 실제: -1.90% (⭕ 적중)')"><title>10.22 (목) | 예측: -1.2%~-2.2% / 실제: -1.90% (⭕ 적중)</title><rect class="hl-col" x="76.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="83.0" y="124.9" width="15.4" height="7.4" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="82.0" y1="128.6" x2="99.4" y2="128.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="90.7" cy="130.0" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.23 (금) | 예측: +0.8%~+1.8% / 실제: +0.40% (⭕ 적중)')" onclick="showChartTip(this, '10.23 (금) | 예측: +0.8%~+1.8% / 실제: +0.40% (⭕ 적중)')"><title>10.23 (금) | 예측: +0.8%~+1.8% / 실제: +0.40% (⭕ 적중)</title><rect class="hl-col" x="104.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="111.5" y="102.7" width="15.4" height="7.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="110.5" y1="106.4" x2="127.9" y2="106.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="119.2" cy="113.0" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.26 (월) | 예측: +1.2%~+2.2% / 실제: +1.75% (⭕ 적중)')" onclick="showChartTip(this, '10.26 (월) | 예측: +1.2%~+2.2% / 실제: +1.75% (⭕ 적중)')"><title>10.26 (월) | 예측: +1.2%~+2.2% / 실제: +1.75% (⭕ 적중)</title><rect class="hl-col" x="133.4" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="139.9" y="99.8" width="15.4" height="7.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="138.9" y1="103.4" x2="156.3" y2="103.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="147.6" cy="103.1" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="147.6" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.26</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.27 (화) | 예측: +0.5%~+1.5% / 실제: -0.95% (❌ 이탈)')" onclick="showChartTip(this, '10.27 (화) | 예측: +0.5%~+1.5% / 실제: -0.95% (❌ 이탈)')"><title>10.27 (화) | 예측: +0.5%~+1.5% / 실제: -0.95% (❌ 이탈)</title><rect class="hl-col" x="161.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="168.4" y="104.9" width="15.4" height="7.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="167.4" y1="108.6" x2="184.8" y2="108.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="176.1" cy="123.0" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.28 (수) | 예측: -0.8%~+0.5% / 실제: +1.85% (― 유보)')" onclick="showChartTip(this, '10.28 (수) | 예측: -0.8%~+0.5% / 실제: +1.85% (― 유보)')"><title>10.28 (수) | 예측: -0.8%~+0.5% / 실제: +1.85% (― 유보)</title><rect class="hl-col" x="190.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="196.9" y="112.3" width="15.4" height="9.6" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="195.9" y1="117.1" x2="213.3" y2="117.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="204.6" cy="102.3" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.29 (목) | 예측: +0.8%~+1.8% / 실제: -1.50% (❌ 이탈)')" onclick="showChartTip(this, '10.29 (목) | 예측: +0.8%~+1.8% / 실제: -1.50% (❌ 이탈)')"><title>10.29 (목) | 예측: +0.8%~+1.8% / 실제: -1.50% (❌ 이탈)</title><rect class="hl-col" x="218.8" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="225.3" y="102.7" width="15.4" height="7.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="224.3" y1="106.4" x2="241.7" y2="106.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="233.0" cy="127.1" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /><text x="233.0" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">10.29</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '10.30 (금) | 예측: -1.5%~-2.5% / 실제: -2.85% (⭕ 적중)')" onclick="showChartTip(this, '10.30 (금) | 예측: -1.5%~-2.5% / 실제: -2.85% (⭕ 적중)')"><title>10.30 (금) | 예측: -1.5%~-2.5% / 실제: -2.85% (⭕ 적중)</title><rect class="hl-col" x="247.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="253.8" y="127.1" width="15.4" height="7.4" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="252.8" y1="130.8" x2="270.2" y2="130.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="261.5" cy="137.0" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.02 (월) | 예측: +1.5%~+3.0% / 실제: +3.40% (⭕ 적중)')" onclick="showChartTip(this, '11.02 (월) | 예측: +1.5%~+3.0% / 실제: +3.40% (⭕ 적중)')"><title>11.02 (월) | 예측: +1.5%~+3.0% / 실제: +3.40% (⭕ 적중)</title><rect class="hl-col" x="275.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="282.3" y="93.8" width="15.4" height="11.1" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="281.3" y1="99.4" x2="298.7" y2="99.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="290.0" cy="90.9" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.03 (화) | 예측: -0.5%~+0.8% / 실제: +0.25% (⭕ 적중)')" onclick="showChartTip(this, '11.03 (화) | 예측: -0.5%~+0.8% / 실제: +0.25% (⭕ 적중)')"><title>11.03 (화) | 예측: -0.5%~+0.8% / 실제: +0.25% (⭕ 적중)</title><rect class="hl-col" x="304.2" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="310.7" y="110.1" width="15.4" height="9.6" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="309.7" y1="114.9" x2="327.1" y2="114.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="318.4" cy="114.2" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="318.4" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.03</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.04 (수) | 예측: +0.8%~+1.8% / 실제: -1.10% (❌ 이탈)')" onclick="showChartTip(this, '11.04 (수) | 예측: +0.8%~+1.8% / 실제: -1.10% (❌ 이탈)')"><title>11.04 (수) | 예측: +0.8%~+1.8% / 실제: -1.10% (❌ 이탈)</title><rect class="hl-col" x="332.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="339.2" y="102.7" width="15.4" height="7.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="338.2" y1="106.4" x2="355.6" y2="106.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="346.9" cy="124.1" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.05 (목) | 예측: +0.5%~+1.5% / 실제: -9.15% (❌ 이탈)')" onclick="showChartTip(this, '11.05 (목) | 예측: +0.5%~+1.5% / 실제: -9.15% (❌ 이탈)')"><title>11.05 (목) | 예측: +0.5%~+1.5% / 실제: -9.15% (❌ 이탈)</title><rect class="hl-col" x="361.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="367.7" y="104.9" width="15.4" height="7.4" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="366.7" y1="108.6" x2="384.1" y2="108.6" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="375.4" cy="183.6" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.06 (금) | 예측: -1.0%~+0.8% / 실제: -10.44% (― 유보)')" onclick="showChartTip(this, '11.06 (금) | 예측: -1.0%~+0.8% / 실제: -10.44% (― 유보)')"><title>11.06 (금) | 예측: -1.0%~+0.8% / 실제: -10.44% (― 유보)</title><rect class="hl-col" x="389.6" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="396.1" y="110.1" width="15.4" height="13.3" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="395.1" y1="116.7" x2="412.5" y2="116.7" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="403.8" cy="193.1" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="403.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.06</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.09 (월) | 예측: +3.0%~+6.5% / 실제: +0.35% (⭕ 적중)')" onclick="showChartTip(this, '11.09 (월) | 예측: +3.0%~+6.5% / 실제: +0.35% (⭕ 적중)')"><title>11.09 (월) | 예측: +3.0%~+6.5% / 실제: +0.35% (⭕ 적중)</title><rect class="hl-col" x="418.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="424.6" y="68.0" width="15.4" height="25.8" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="423.6" y1="80.9" x2="441.0" y2="80.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="432.3" cy="113.4" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.10 (화) | 예측: +2.0%~+5.5% / 실제: +6.69% (⭕ 적중)')" onclick="showChartTip(this, '11.10 (화) | 예측: +2.0%~+5.5% / 실제: +6.69% (⭕ 적중)')"><title>11.10 (화) | 예측: +2.0%~+5.5% / 실제: +6.69% (⭕ 적중)</title><rect class="hl-col" x="446.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="453.1" y="75.4" width="15.4" height="25.8" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="452.1" y1="88.3" x2="469.5" y2="88.3" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="460.8" cy="66.6" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.11 (수) | 예측: -2.0%~+1.5% / 실제: +5.36% (― 유보)')" onclick="showChartTip(this, '11.11 (수) | 예측: -2.0%~+1.5% / 실제: +5.36% (― 유보)')"><title>11.11 (수) | 예측: -2.0%~+1.5% / 실제: +5.36% (― 유보)</title><rect class="hl-col" x="475.0" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="481.5" y="104.9" width="15.4" height="25.8" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="480.5" y1="117.8" x2="497.9" y2="117.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="489.2" cy="76.4" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="489.2" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.11</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.12 (목) | 예측: +2.0%~+5.5% / 실제: -1.17% (❌ 이탈)')" onclick="showChartTip(this, '11.12 (목) | 예측: +2.0%~+5.5% / 실제: -1.17% (❌ 이탈)')"><title>11.12 (목) | 예측: +2.0%~+5.5% / 실제: -1.17% (❌ 이탈)</title><rect class="hl-col" x="503.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="510.0" y="75.4" width="15.4" height="25.8" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="509.0" y1="88.3" x2="526.4" y2="88.3" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="517.7" cy="124.6" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.13 (금) | 예측: -2.5%~+1.0% / 실제: -3.03% (― 유보)')" onclick="showChartTip(this, '11.13 (금) | 예측: -2.5%~+1.0% / 실제: -3.03% (― 유보)')"><title>11.13 (금) | 예측: -2.5%~+1.0% / 실제: -3.03% (― 유보)</title><rect class="hl-col" x="531.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="538.5" y="108.6" width="15.4" height="25.8" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="537.5" y1="121.5" x2="554.9" y2="121.5" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="546.2" cy="138.4" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.16 (월) | 예측: -3.5% ~ +0.5% / 실제: -7.89% (― 유보)')" onclick="showChartTip(this, '11.16 (월) | 예측: -3.5% ~ +0.5% / 실제: -7.89% (― 유보)')"><title>11.16 (월) | 예측: -3.5% ~ +0.5% / 실제: -7.89% (― 유보)</title><rect class="hl-col" x="560.4" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="566.9" y="112.3" width="15.4" height="29.5" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="565.9" y1="127.1" x2="583.3" y2="127.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="574.6" cy="174.3" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /><text x="574.6" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.16</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.17 (화) | 예측: -5.8%~+1.2% / 실제: -1.79% NXT (⭕ 적중)')" onclick="showChartTip(this, '11.17 (화) | 예측: -5.8%~+1.2% / 실제: -1.79% NXT (⭕ 적중)')"><title>11.17 (화) | 예측: -5.8%~+1.2% / 실제: -1.79% NXT (⭕ 적중)</title><rect class="hl-col" x="588.9" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="595.4" y="107.1" width="15.4" height="51.7" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="594.4" y1="133.0" x2="611.8" y2="133.0" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="603.1" cy="129.2" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.18 (수) | 예측: -2.8%~+4.2% / 실제: +5.01% NXT (― 유보)')" onclick="showChartTip(this, '11.18 (수) | 예측: -2.8%~+4.2% / 실제: +5.01% NXT (― 유보)')"><title>11.18 (수) | 예측: -2.8%~+4.2% / 실제: +5.01% NXT (― 유보)</title><rect class="hl-col" x="617.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="623.9" y="85.0" width="15.4" height="51.7" rx="3" fill="rgba(100, 116, 139, 0.32)" stroke="#64748b" stroke-width="1.3" /><line x1="622.9" y1="110.8" x2="640.3" y2="110.8" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="631.6" cy="79.0" r="4.6" fill="#94a3b8" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.19 (목) | 예측: -3.2%~+0.2%(down) / 실제: +3.41%(1,183,000원) (❌ 이탈)')" onclick="showChartTip(this, '11.19 (목) | 예측: -3.2%~+0.2%(down) / 실제: +3.41%(1,183,000원) (❌ 이탈)')"><title>11.19 (목) | 예측: -3.2%~+0.2%(down) / 실제: +3.41%(1,183,000원) (❌ 이탈)</title><rect class="hl-col" x="645.8" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="652.3" y="114.5" width="15.4" height="25.1" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="651.3" y1="127.1" x2="668.7" y2="127.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="660.0" cy="90.8" r="4.6" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.6" /><text x="660.0" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.19</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.20 (금) | 예측: -3.6%~+0.1%(down) / 실제: -5.92%(1,113,000원) (⭕ 적중)')" onclick="showChartTip(this, '11.20 (금) | 예측: -3.6%~+0.1%(down) / 실제: -5.92%(1,113,000원) (⭕ 적중)')"><title>11.20 (금) | 예측: -3.6%~+0.1%(down) / 실제: -5.92%(1,113,000원) (⭕ 적중)</title><rect class="hl-col" x="674.3" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="680.8" y="115.3" width="15.4" height="27.3" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="679.8" y1="128.9" x2="697.2" y2="128.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="688.5" cy="159.7" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.23 (월) | 예측: -5.6%~+0.2%(down) / 실제: -2.88% NXT (⭕ 적중)')" onclick="showChartTip(this, '11.23 (월) | 예측: -5.6%~+0.2%(down) / 실제: -2.88% NXT (⭕ 적중)')"><title>11.23 (월) | 예측: -5.6%~+0.2%(down) / 실제: -2.88% NXT (⭕ 적중)</title><rect class="hl-col" x="702.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="709.3" y="114.5" width="15.4" height="42.8" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="708.3" y1="135.9" x2="725.7" y2="135.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="717.0" cy="137.3" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.24 (화) | 예측: +1.4%~+5.0%(up) / 실제: +2.58%(NXT 1,113,000) (⭕ 적중)')" onclick="showChartTip(this, '11.24 (화) | 예측: +1.4%~+5.0%(up) / 실제: +2.58%(NXT 1,113,000) (⭕ 적중)')"><title>11.24 (화) | 예측: +1.4%~+5.0%(up) / 실제: +2.58%(NXT 1,113,000) (⭕ 적중)</title><rect class="hl-col" x="731.2" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="737.7" y="79.1" width="15.4" height="26.6" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="736.7" y1="92.4" x2="754.1" y2="92.4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="745.4" cy="96.9" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="745.4" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.24</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.25 (수) | 예측: -4.9%~-1.3%(down) / 실제: -12.44%(NXT 1,014,000) (⭕ 적중)')" onclick="showChartTip(this, '11.25 (수) | 예측: -4.9%~-1.3%(down) / 실제: -12.44%(NXT 1,014,000) (⭕ 적중)')"><title>11.25 (수) | 예측: -4.9%~-1.3%(down) / 실제: -12.44%(NXT 1,014,000) (⭕ 적중)</title><rect class="hl-col" x="759.7" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="766.2" y="125.6" width="15.4" height="26.6" rx="3" fill="rgba(59, 130, 246, 0.42)" stroke="#3b82f6" stroke-width="1.3" /><line x1="765.2" y1="138.9" x2="782.6" y2="138.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="773.9" cy="207.9" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.26 (목) | 예측: 오전예측(neutral): +0.6% ~ +1.8% / 실제: +2.43%(NXT 1,055,000) (⭕ 적중)')" onclick="showChartTip(this, '11.26 (목) | 예측: 오전예측(neutral): +0.6% ~ +1.8% / 실제: +2.43%(NXT 1,055,000) (⭕ 적중)')"><title>11.26 (목) | 예측: 오전예측(neutral): +0.6% ~ +1.8% / 실제: +2.43%(NXT 1,055,000) (⭕ 적중)</title><rect class="hl-col" x="788.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="794.7" y="102.7" width="15.4" height="8.9" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="793.7" y1="107.1" x2="811.1" y2="107.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="802.4" cy="98.1" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '11.30 (월) | 예측: +1.82% ~ +10.86% (▲ 79%) / 실제: +12.52%(NXT 1,249,000) (⭕ 적중)')" onclick="showChartTip(this, '11.30 (월) | 예측: +1.82% ~ +10.86% (▲ 79%) / 실제: +12.52%(NXT 1,249,000) (⭕ 적중)')"><title>11.30 (월) | 예측: +1.82% ~ +10.86% (▲ 79%) / 실제: +12.52%(NXT 1,249,000) (⭕ 적중)</title><rect class="hl-col" x="816.6" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="823.1" y="35.8" width="15.4" height="66.8" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="822.1" y1="69.2" x2="839.5" y2="69.2" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="830.8" cy="23.5" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="830.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">11.30</text></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '12.01 (화) | 예측: +1.98% ~ +11.26% (▲ 72%) / 실제: +3.96%(NXT 1,286,000) (⭕ 적중)')" onclick="showChartTip(this, '12.01 (화) | 예측: +1.98% ~ +11.26% (▲ 72%) / 실제: +3.96%(NXT 1,286,000) (⭕ 적중)')"><title>12.01 (화) | 예측: +1.98% ~ +11.26% (▲ 72%) / 실제: +3.96%(NXT 1,286,000) (⭕ 적중)</title><rect class="hl-col" x="845.1" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="851.6" y="32.8" width="15.4" height="68.5" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="850.6" y1="67.1" x2="868.0" y2="67.1" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="859.3" cy="86.8" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /></g><g style="cursor:pointer;" onmouseenter="showChartTip(this, '12.02 (수) | 예측: +2.64% ~ +11.75% (▲ 80%) / 실제: +0.40%(NXT 1,265,000) (⭕ 적중)')" onclick="showChartTip(this, '12.02 (수) | 예측: +2.64% ~ +11.75% (▲ 80%) / 실제: +0.40%(NXT 1,265,000) (⭕ 적중)')"><title>12.02 (수) | 예측: +2.64% ~ +11.75% (▲ 80%) / 실제: +0.40%(NXT 1,265,000) (⭕ 적중)</title><rect class="hl-col" x="873.5" y="20" width="28.5" height="192" fill="transparent" rx="2" /><rect x="880.1" y="29.2" width="15.4" height="67.3" rx="3" fill="rgba(239, 68, 68, 0.42)" stroke="#ef4444" stroke-width="1.3" /><line x1="879.1" y1="62.9" x2="896.5" y2="62.9" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.8" /><circle cx="887.8" cy="113.0" r="4.6" fill="#10b981" stroke="#0b0f19" stroke-width="1.6" /><text x="887.8" y="232" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8" font-family="ui-monospace,monospace">12.02</text></g>
+        </svg>
+      </div>
+    
+    </div>
+
+    <footer>
+      🤖 Powered by Gemini 4 Hydrogen · Automated by GitHub Actions &amp; GitHub Pages<br>
+      본 리포트는 정량적 통계 및 선행 지표 가중치 모델에 기반한 시장 예측 분석으로, 투자 권유가 아니며 모든 투자의 책임은 본인에게 있습니다.
+    </footer>
+  </div>
+
+  <!-- Detail Modal for Stocks -->
+  <div class="modal-backdrop" id="stockModal" onclick="closeStockModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalStockName" style="font-size:1.15rem; color:#fff;"></h3>
+          <div id="modalStockPrice" style="font-size:0.92rem; font-weight:700; margin-top:2px;"></div>
+        </div>
+        <button class="close-btn" onclick="closeStockModal()">✕</button>
+      </div>
+      <div id="modalStockDesc" style="font-size:0.86rem; color:#cbd5e1; line-height:1.6; margin-top:8px;"></div>
+      <div style="margin-top:14px;">
+        <a id="modalStockLink" class="modal-link" target="_blank" rel="noopener">📰 원문 기사 / 데이터 출처 보기</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raw Data Modal for Audit History -->
+  <div class="modal-backdrop" id="rawDataModal" onclick="closeRawDataModal()">
+    <div class="modal" style="max-width:1080px; width:95vw;" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:1.15rem; color:#fff;">최근 1개월 누적 마감 로그</h3>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">엄격한 이진 판정(⭕/❌) 상세 로그</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <input id="auditSearch" type="search" placeholder="일자·사유 검색" aria-label="로그 검색" oninput="applyAuditFilters()" style="padding:4px 8px; font-size:0.74rem; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); width:130px;">
+          <button class="btn-rawdata" style="padding:4px 10px; font-size:0.74rem;" onclick="filterAuditRows('all')">전체</button>
+          <button class="btn-rawdata" style="padding:4px 10px; font-size:0.74rem; border-color:#10b981; color:#34d399;" onclick="filterAuditRows('⭕')">⭕ 적중</button>
+          <button class="btn-rawdata" style="padding:4px 10px; font-size:0.74rem; border-color:#ef4444; color:#f87171;" onclick="filterAuditRows('❌')">❌ 실패</button>
+          <select id="auditPageSize" aria-label="페이지당 행 수" onchange="applyAuditFilters(1)" style="padding:4px 6px; font-size:0.74rem; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text);">
+            <option value="25">25행</option>
+            <option value="50">50행</option>
+            <option value="100">100행</option>
+          </select>
+          <span id="auditCount" aria-live="polite" style="font-size:0.74rem; color:var(--text-muted);"></span>
+          <button class="close-btn" onclick="closeRawDataModal()">✕</button>
+        </div>
+      </div>
+      <div class="indicators-table-wrap" role="region" aria-label="예측 및 실제 결과 로그" tabindex="0" style="max-height:64vh; margin-bottom:8px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>일자</th>
+              <th>코스피 (예상 / 실제)</th>
+              <th>삼성전자 (예상 / 실제)</th>
+              <th>SK하이닉스 (예상 / 실제)</th>
+              <th style="text-align:center;">판정</th>
+              <th>핵심 결과 및 오차 사유</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody">
+            
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">12.02 (수)</td>
+            <td>예측 +1.50%~+6.93%(▲82%) / 실제 +1.22% (⭕)</td>
+            <td>예측 +1.34% ~ +7.50% (▲ 73%) / 실제 -0.62%(NXT 192,000)</td>
+            <td>예측 +2.64% ~ +11.75% (▲ 80%) / 실제 +0.40%(NXT 1,265,000)</td>
+            <td style="text-align:center;" class="eval-circle">⭕</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">코스피·삼성·하이닉스 3종목 모두 방향 콜(▲) 적중(⭕). 장중 갭상승 후 오후 수출규제 경계로 상승폭을 줄이며 비대칭 방향구간 내 안착·80% 꼬리구간(tail_q10~q90) 이탈 없음(세부 밴드 수치는 엔진 forecasts/2026-12-02.json 자동 주입).</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">12.01 (화)</td>
+            <td>예측 +0.79%~+5.44%(▲66%) / 실제 +1.21% (⭕)</td>
+            <td>예측 +1.15% ~ +7.73% (▲ 61%) / 실제 +1.62%(NXT 194,800)</td>
+            <td>예측 +1.98% ~ +11.26% (▲ 72%) / 실제 +3.96%(NXT 1,286,000)</td>
+            <td style="text-align:center;" class="eval-circle">⭕</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">오전 상방(up) 방향 콜 3종목 전원 적중(⭕). 장중 5,393선 돌파 후 차익 매물 소화를 거쳐 코스피(+1.21%)·삼성전자(+0.78%)·SK하이닉스(+1.86%) 모두 비대칭 상방 구간 내 안정적 안착 및 80% 꼬리구간(tail_q10~q90) 이탈 없음(오전 예측 수치는 GitHub Actions에서 자동 주입).</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.30 (월)</td>
+            <td>예측 +1.57%~+6.72%(▲79%) / 실제 +6.21% (⭕)</td>
+            <td>예측 +1.69% ~ +8.68% (▲ 77%) / 실제 +6.70%(NXT 191,100)</td>
+            <td>예측 +1.82% ~ +10.86% (▲ 79%) / 실제 +12.52%(NXT 1,249,000)</td>
+            <td style="text-align:center;" class="eval-circle">⭕</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">오전 상방(up) 방향 콜 3종목 전원 적중(⭕). 증안펀드 10.76조 납입 개시·증액 합의, 하이닉스 자사주 2배 확대, MSCI EM 패시브 유입(외인 +3.17조)이 겹치며 실제 수익률은 비대칭 방향구간 및 80% 꼬리구간(tail_q90) 상단을 크게 상회(참고: 오전 Drive JSON에 엔진 v2.0 수치 미반영).</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.26 (목)</td>
+            <td>예측 -0.5%~+0.6% / 실제 +0.29% (⭕)</td>
+            <td>예측 오전예측(neutral): +0.4% ~ +1.2% / 실제 +0.47%(NXT 171,500)</td>
+            <td>예측 오전예측(neutral): +0.6% ~ +1.8% / 실제 +2.43%(NXT 1,055,000)</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">코스피(+0.29%)·삼성전자(+0.35%)는 한은 금리 3.25% 인상 이후 상승분 반납 시나리오가 적중하며 밴드 내 안착(⭕). SK하이닉스(+2.23%)는 외국인 3,141억원 집중 순매수로 밴드 상단(+1.2%)을 돌파해 ② 변동성 과소평가(VOL_ERR) 판정.</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.25 (수)</td>
+            <td>예측 -2.7%~-0.7%(down) / 실제 -6.16%(4,697.51)</td>
+            <td>예측 -3.2%~-0.8%(down) / 실제 -11.88%(NXT 166,900)</td>
+            <td>예측 -4.9%~-1.3%(down) / 실제 -12.44%(NXT 1,014,000)</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">방향성(down) 3/3 모두 적중했으나 외국인 1조9,085억원 대량 순매도와 매도 사이드카 발동으로 3종목 모두 오전 밴드 하단을 크게 하회(② 변동성 과소평가 VOL_ERR)</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.24 (화)</td>
+            <td>예측 +0.7%~+2.9%(up) / 실제 +6.32%(5,006.03)</td>
+            <td>예측 +0.9%~+3.5%(up) / 실제 +3.04%(NXT 182,900)</td>
+            <td>예측 +1.4%~+5.0%(up) / 실제 +2.58%(NXT 1,113,000)</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">방향성(up) 3/3 모두 일치 및 삼성전자(+3.04%)·SK하이닉스(+2.58%) 적중(⭕). 코스피(+6.32%)만 외인(+7,392억)·기관(+8,682억) 대규모 순매수로 밴드 상단(+2.9%)을 초과(VOL_ERR)하여 종합 ❌ 판정</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.23 (월)</td>
+            <td>-3.2%~+0.2%(down) / -3.31% (❌ VOL_ERR)</td>
+            <td>-3.8%~+0.2%(down) / -3.33% NXT (⭕)</td>
+            <td>-5.6%~+0.2%(down) / -2.88% NXT (⭕)</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">3타겟 방향(down) 모두 일치 및 삼전·하이닉스 적중, 코스피가 하단(-3.2%)을 0.11%p 하회(-3.31%)하여 변동성 과소평가(VOL_ERR)로 종합 ❌ 판정</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.20 (금)</td>
+            <td>-2.2%~+0.1%(down) / -5.21%(4,869.96)</td>
+            <td>-2.6%~+0.1%(down) / -7.01%(183,100원)</td>
+            <td>-3.6%~+0.1%(down) / -5.92%(1,113,000원)</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">방향 3/3 적중 · 3/3 변동성 과소평가(VOL_ERR): 오전 하방 예측 방향은 모두 일치했으나, 장중 미 수출통제 강화(삼성·TSMC 출하 일부 중단 보도)와 외인·기관 2.83조 투매·매도 사이드카 발동으로 낙폭이 밴드 하단을 크게 이탈함.</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.19 (목)</td>
+            <td>-2.0%~+0.2%(down) / +1.39%(5,137.89)</td>
+            <td>-2.4%~+0.2%(down) / +1.13%(196,900원)</td>
+            <td>-3.2%~+0.2%(down) / +3.41%(1,183,000원)</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">3/3 방향이탈 (DIR_ERR): 장 초반 코스피 5,000선 하회(4,963.61)까지 오전 하방 예측이 유효했으나, 오후 한중 FTA 한한령 완화·수출 1조달러 돌파·나스닥100 선물 +2% 급등으로 V자 반등 마감해 방향성 오판 발생.</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.18 (수)</td>
+            <td>-1.8%~+2.2% / +1.99% (⭕)</td>
+            <td>-2.2%~+2.6% / +2.52% NXT (⭕)</td>
+            <td>-2.8%~+4.2% / +5.01% NXT (❌ VOL_ERR)</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">코스피·삼성전자 적중(⭕) 및 방향성 전원 일치, SK하이닉스(+5.01% NXT) 상단(+4.2%) +0.81%p 돌파로 변동성 과소평가(VOL_ERR)</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.17 (화)</td>
+            <td>-3.2%~+0.8% / -2.59% (⭕)</td>
+            <td>-3.8%~+1.0% / -3.56% NXT (⭕)</td>
+            <td>-5.8%~+1.2% / -1.79% NXT (⭕)</td>
+            <td style="text-align:center;" class="eval-circle">⭕</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">코스피·삼성전자·SK하이닉스 3종목 전원 v2 동적 밴드 내 적중 (VIX>=22 확장 효과로 외인 -1.44조 매도세·수출규제 충격 방어)</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.16 (월)</td>
+            <td>-1.8% ~ +0.4% / -3.59%</td>
+            <td>-1.5% ~ +0.8% / -4.47%</td>
+            <td>-3.5% ~ +0.5% / -7.89%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">하방 방향성은 일치했으나, 외국인 1.7조원 투매 및 D램 담합 소송 악재로 변동성 과소평가(전 타깃 하방 밴드 초과 이탈)</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.13 (금)</td>
+            <td>-0.8%~+0.6% / -0.98%</td>
+            <td>-0.8%~+1.5% / -0.96%</td>
+            <td>-2.5%~+1.0% / -3.03%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">② 변동성 과소평가 (외국인 5,505억 매도 전환·하이닉스 4,714억 집중 매도로 하단 이탈)</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.12 (목)</td>
+            <td>+1.2%~+2.8% / -0.61%</td>
+            <td>+1.2%~+3.5% / +0.97%</td>
+            <td>+2.0%~+5.5% / -1.17%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">반도체 상승 전망했으나 옵션만기 기관 9,908억 프로그램 매물 및 젠슨 황 해임설 2차 파장으로 하방 이탈</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.11 (수)</td>
+            <td>-1.0%~+0.5% / +2.60%</td>
+            <td>-1.2%~+1.0% / +3.57%</td>
+            <td>-2.0%~+1.5% / +5.36%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">美 CPI 금리 우려로 숨고르기 예상했으나 코어위브 호실적 및 외인 반도체 폭풍 매수로 폭등 상단 이탈</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.10 (화)</td>
+            <td>+1.5%~+3.0% / +4.39%</td>
+            <td>+1.2%~+3.5% / +4.74%</td>
+            <td>+2.0%~+5.5% / +6.69%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">반등 방향은 정확했으나 외인 8일 만의 매수 전환 및 매수 사이드카 발동으로 예측 상단 초과 폭등</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.09 (월)</td>
+            <td>+1.2%~+2.8% / -0.81%</td>
+            <td>+1.2%~+3.8% / +0.64%</td>
+            <td>+3.0%~+6.5% / +0.35%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">장중 5,170선(+2.2%) 급반등했으나 외인 8,647억 연속 매도 및 바이오(-16%) 폭락에 종가 하방 이탈</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.06 (금)</td>
+            <td>-0.5%~+0.5% / -6.02%</td>
+            <td>-0.8%~+0.5% / -6.35%</td>
+            <td>-1.0%~+0.8% / -10.44%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">지지선 형성 전망했으나 외인 2.77조 투매 및 서킷브레이커 폭락 오판</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.05 (목)</td>
+            <td>+0.3%~+0.8% / -5.28%</td>
+            <td>+0.4%~+1.0% / -7.02%</td>
+            <td>+0.5%~+1.5% / -9.15%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">미 의회 선거 결과 여파로 촉발된 AI 규제 우려 및 패닉 셀링 오판</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.04 (수)</td>
+            <td>+0.4%~+1.0% / -0.55%</td>
+            <td>+0.5%~+1.2% / -0.70%</td>
+            <td>+0.8%~+1.8% / -1.10%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">선거 랠리 기대했으나 개표 불확실성에 따른 위험자산 회피 오판</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.03 (화)</td>
+            <td>-0.2%~+0.5% / +0.15%</td>
+            <td>-0.3%~+0.6% / +0.30%</td>
+            <td>-0.5%~+0.8% / +0.25%</td>
+            <td style="text-align:center;" class="eval-circle">⭕</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">미 중간선거 관망세 속 보합권 숨고르기 장세 밴드 적중</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">11.02 (월)</td>
+            <td>+0.8%~+1.5% / +2.24%</td>
+            <td>+1.0%~+2.0% / +2.85%</td>
+            <td>+1.5%~+3.0% / +3.40%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">11월 첫 거래일 반등 예상했으나 2% 넘는 폭등세로 예측 상단 초과 이탈</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">10.30 (금)</td>
+            <td>-0.5%~-1.2% / -1.35%</td>
+            <td>-0.8%~-1.6% / -1.75%</td>
+            <td>-1.5%~-2.5% / -2.85%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">월말 윈도우 드레싱 기대 대비 외인/기관 동반 투매로 하방 이탈</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">10.29 (목)</td>
+            <td>+0.4%~+0.9% / -0.65%</td>
+            <td>+0.5%~+1.1% / -1.15%</td>
+            <td>+0.8%~+1.8% / -1.50%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">미 증시 호조에도 불구, 국내 반도체 차익 실현 매물 폭탄 오판</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">10.28 (수)</td>
+            <td>-0.4%~+0.2% / +0.95%</td>
+            <td>-0.5%~+0.5% / +1.40%</td>
+            <td>-0.8%~+0.5% / +1.85%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">보합 전망했으나 주요 기업 실적 서프라이즈로 장중 급반등</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">10.27 (화)</td>
+            <td>+0.3%~+0.8% / -0.45%</td>
+            <td>+0.4%~+1.0% / -0.80%</td>
+            <td>+0.5%~+1.5% / -0.95%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">외환시장 원화 약세 심화로 외인 장중 순매도 전환 오판</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">10.26 (월)</td>
+            <td>+0.5%~+1.1% / +0.82%</td>
+            <td>+0.6%~+1.4% / +0.95%</td>
+            <td>+1.2%~+2.2% / +1.75%</td>
+            <td style="text-align:center;" class="eval-circle">⭕</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">뉴욕 증시 강세 연동 및 기관 저가 매수 유입 적중</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">10.23 (금)</td>
+            <td>+0.4%~+1.0% / +0.15%</td>
+            <td>+0.5%~+1.2% / -0.25%</td>
+            <td>+0.8%~+1.8% / +0.40%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">저가 매수 유입 예상했으나 주말 앞둔 리스크 회피 매물 출회</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">10.22 (목)</td>
+            <td>-0.6%~-1.2% / -1.05%</td>
+            <td>-0.8%~-1.5% / -1.35%</td>
+            <td>-1.2%~-2.2% / -1.90%</td>
+            <td style="text-align:center;" class="eval-circle">⭕</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">미 국채 금리 재반등 및 외인 현물 매도 공세 하방 적중</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;">10.21 (수)</td>
+            <td>-0.2%~+0.4% / -0.75%</td>
+            <td>-0.5%~+0.3% / -1.20%</td>
+            <td>-0.5%~+0.8% / -1.45%</td>
+            <td style="text-align:center;" class="eval-circle">❌</td>
+            <td style="color:#94a3b8; font-size:0.82rem;">미 빅테크 실적 관망세에 따른 차익 실현 매물 출회 오판</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="auditPager" style="display:flex; justify-content:center; align-items:center; gap:8px; padding-top:4px; font-size:0.75rem; color:var(--text-muted);"></div>
+    </div>
+  </div>
+
+  <script>
+    function openStockModal(name, price, desc, link) {
+      document.getElementById('modalStockName').textContent = name;
+      document.getElementById('modalStockPrice').textContent = price;
+      document.getElementById('modalStockDesc').textContent = desc;
+      const linkEl = document.getElementById('modalStockLink');
+      if (link) {
+        linkEl.href = link;
+        linkEl.style.display = 'inline-block';
+      } else {
+        linkEl.style.display = 'none';
+      }
+      document.getElementById('stockModal').classList.add('open');
+    }
+    function closeStockModal() {
+      document.getElementById('stockModal').classList.remove('open');
+    }
+    function openRawDataModal() {
+      document.getElementById('rawDataModal').classList.add('open');
+    }
+    function closeRawDataModal() {
+      document.getElementById('rawDataModal').classList.remove('open');
+    }
+    function showChartTip(el, text) {
+      const container = el.closest('div');
+      const tipBar = container.querySelector('.chart-tip-bar');
+      if (tipBar) {
+        tipBar.textContent = text;
+        tipBar.style.color = '#fbbf24';
+      }
+      const svg = el.closest('svg');
+      if (svg) {
+        svg.querySelectorAll('.hl-col').forEach(r => r.setAttribute('fill', 'transparent'));
+        const hl = el.querySelector('.hl-col');
+        if (hl) hl.setAttribute('fill', 'rgba(251, 191, 36, 0.16)');
+      }
+    }
+    function showDonutTip(text, idx) {
+      const bar = document.getElementById('donutTipBar');
+      if (bar) {
+        bar.textContent = text;
+        bar.style.display = 'block';
+      }
+      if (idx) {
+        const card = document.getElementById('ind-' + idx);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.style.boxShadow = '0 0 0 2px #fbbf24';
+          setTimeout(() => { card.style.boxShadow = 'none'; }, 1600);
+        }
+      }
+    }
+    function filterStocks(dir) {
+      document.querySelectorAll('#stocksGrid .stock-card').forEach(el => {
+        if (dir === 'all' || el.dataset.dir === dir) {
+          el.style.display = '';
+        } else {
+          el.style.display = 'none';
+        }
+      });
+    }
+    let auditResFilter = 'all';
+    let auditPage = 1;
+    function filterAuditRows(res) {
+      auditResFilter = res;
+      applyAuditFilters(1);
+    }
+    function applyAuditFilters(page) {
+      if (page) auditPage = page;
+      const q = (document.getElementById('auditSearch')?.value || '').trim().toLowerCase();
+      const size = parseInt(document.getElementById('auditPageSize')?.value || '25', 10);
+      const rows = Array.from(document.querySelectorAll('#auditTableBody tr'));
+      const matched = rows.filter(tr => {
+        const rowRes = tr.dataset.res || (tr.querySelector('.eval-circle')?.textContent || '').trim();
+        const resOk = auditResFilter === 'all' || rowRes === auditResFilter;
+        const textOk = !q || tr.textContent.toLowerCase().includes(q);
+        return resOk && textOk;
+      });
+      const totalPages = Math.max(1, Math.ceil(matched.length / size));
+      if (auditPage > totalPages) auditPage = totalPages;
+      const start = (auditPage - 1) * size;
+      const end = start + size;
+      rows.forEach(tr => tr.style.display = 'none');
+      matched.slice(start, end).forEach(tr => tr.style.display = '');
+      const cnt = document.getElementById('auditCount');
+      if (cnt) cnt.textContent = `${matched.length}건`;
+      const pager = document.getElementById('auditPager');
+      if (pager) {
+        pager.innerHTML = totalPages > 1
+          ? `<button class="btn-rawdata" style="padding:2px 8px; font-size:0.72rem;" ${auditPage<=1?'disabled':''} onclick="applyAuditFilters(${auditPage-1})">◀</button><span>${auditPage} / ${totalPages}</span><button class="btn-rawdata" style="padding:2px 8px; font-size:0.72rem;" ${auditPage>=totalPages?'disabled':''} onclick="applyAuditFilters(${auditPage+1})">▶</button>`
+          : '';
+      }
+    }
+    document.addEventListener('DOMContentLoaded', () => applyAuditFilters(1));
+  </script>
+</body>
+</html>
