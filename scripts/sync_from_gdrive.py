@@ -23,7 +23,7 @@ def resolve_target_datetime(session: str, now_kst: datetime, event_name: str) ->
     if event_name == 'schedule':
         if session == 'evening' and now_kst.hour < 19:
             return now_kst - timedelta(days=1)
-        if session == 'morning' and now_kst.hour < 7:
+        if session == 'morning' and now_kst.hour < 6:
             return now_kst - timedelta(days=1)
     elif session == 'evening' and now_kst.hour < 12:
         return now_kst - timedelta(days=1)
@@ -31,15 +31,15 @@ def resolve_target_datetime(session: str, now_kst: datetime, event_name: str) ->
 
 
 def is_within_grace_window(session: str, now_kst: datetime, target_kst: datetime) -> bool:
-    """Wait 1h 25m (07:00~08:25 / 20:00~21:25 KST) for Gemini App upload before failing."""
+    """Wait 1h 25m (06:30~07:55 / 20:05~21:30 KST) for Gemini App upload before failing."""
     if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
         return False
     if target_kst.date() != now_kst.date():
         return False
     hm = now_kst.hour * 60 + now_kst.minute
     if session == 'morning':
-        return 420 <= hm < 505
-    return 1200 <= hm < 1285
+        return 390 <= hm < 475
+    return 1205 <= hm < 1290
 
 
 def extract_night_futures_pct(data):

@@ -535,7 +535,7 @@ def render_html(data, session, now_kst):
           </tr>"""
 
     session_class = "morning" if session == 'morning' else "evening"
-    session_badge = "개장 (07:00)" if session == 'morning' else "마감 (20:00)"
+    session_badge = "개장 (06:30)" if session == 'morning' else "마감 (20:05)"
 
     html = tpl.replace('{{REPORT_TITLE}}', data.get('reportTitle', ''))
     html = html.replace('{{SESSION_CLASS}}', session_class)
@@ -597,7 +597,7 @@ def get_session_prompt(session, now_kst):
 
     if weekday_ko == '토' and session == 'morning':
         title_suffix = '美 증시 마감 & 주간 결산'
-        session_desc = f"주말(토) 미국 증시 마감 & 주간 결산 (07:00 KST) - {date_str} ({weekday_ko})"
+        session_desc = f"주말(토) 미국 증시 마감 & 주간 결산 (06:30 KST) - {date_str} ({weekday_ko})"
         task_focus = """
 [핵심 임무: 금요일 밤 미국 본장 마감 & 한 주간 국내외 증시 결산 (국내 토요일 휴장)]
 1. 방금 마감된 금요일 밤 미국 본장(다우·S&P500·나스닥·필라델피아 반도체 SOX·미 국채 10년물·원/달러 NDF) 및 미국/글로벌 관심종목(NVDA, TSLA, GOOGL, META, AMZN, MU, PLTR, GEV, BE, WDC, ANT, SKHY) 마감 등락률과 핵심 이슈를 전수 수집하세요.
@@ -606,7 +606,7 @@ def get_session_prompt(session, now_kst):
 """
     elif weekday_ko == '일' and session == 'evening':
         title_suffix = '차주 증시 프리뷰 & 개장 전략'
-        session_desc = f"주말(일) 차주 증시 프리뷰 & 개장 전략 (20:00 KST) - {date_str} ({weekday_ko})"
+        session_desc = f"주말(일) 차주 증시 프리뷰 & 개장 전략 (20:05 KST) - {date_str} ({weekday_ko})"
         task_focus = """
 [핵심 임무: 차주(월~금) 증시 프리뷰 & 월요일 개장 시나리오 (국내 일요일 휴장)]
 1. 다음 주 핵심 경제지표(FOMC·CPI·고용·수출입 등), 주요 기업 실적 발표 캘린더, 주말 간 발생한 글로벌 매크로·지정학·AI/반도체(엔비디아·Anthropic·삼성·하이닉스) 핵심 뉴스를 실시간 검색하세요.
@@ -615,7 +615,7 @@ def get_session_prompt(session, now_kst):
 """
     elif session == 'morning':
         title_suffix = '개장 브리핑'
-        session_desc = f"개장 브리핑 (매일 07:00 KST) - {date_str} ({weekday_ko})"
+        session_desc = f"개장 브리핑 (매일 06:30 KST) - {date_str} ({weekday_ko})"
         task_focus = """
 [핵심 임무: 규칙 기반 퀀트 예측 (감에 의한 숫자 찍기 금지)]
 다음 3단계 정량 공식을 반드시 순서대로 수행하여 예측 밴드를 산출하세요:
@@ -649,7 +649,7 @@ Step 3. 종목별 베타(Beta) 차등 적용 · 원점(0%) 동적 이격 및 '�
 """
     else:
         title_suffix = '마감 & 지표 감사'
-        session_desc = f"마감 분석 리포트 (매일 20:00 KST) - {date_str} ({weekday_ko})"
+        session_desc = f"마감 분석 리포트 (매일 20:05 KST) - {date_str} ({weekday_ko})"
         task_focus = """
 [핵심 임무: 이진 평가 감사(Audit) 및 오차 원인 정량 분류]
 1. 당일 마감된 국내 증시(코스피, 코스닥 종가 및 등락률), 외국인/기관 순매수 금액, 서울 외환시장 원/달러 환율 종가, 삼성전자·SK하이닉스 마감 종가, 유럽 증시 및 미국 프리마켓 동향을 실시간 검색하세요.

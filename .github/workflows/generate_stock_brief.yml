@@ -2,12 +2,13 @@ name: Generate and Publish Daily Stock Brief
 
 on:
   schedule:
-    # 오전 월~토 07:00 ~ 08:30 KST (UTC 일~금 22:00 ~ 23:30) 10분 주기 체크 (일요일 오전 제외)
+    # 오전 월~토 06:30 ~ 08:00 KST (UTC 일~금 21:30 ~ 23:00) 10분 주기 체크 (일요일 오전 제외)
+    - cron: '30,40,50 21 * * 0-5'
     - cron: '*/10 22 * * 0-5'
-    - cron: '0,10,20,30 23 * * 0-5'
-    # 오후 일·월~금 20:00 ~ 21:30 KST (UTC 일~금 11:00 ~ 12:30) 10분 주기 체크 (토요일 저녁 제외)
-    - cron: '*/10 11 * * 0-5'
-    - cron: '0,10,20,30 12 * * 0-5'
+    - cron: '0 23 * * 0-5'
+    # 오후 일·월~금 20:05 ~ 21:25 KST (UTC 일~금 11:05 ~ 12:25) 10분 주기 체크 (토요일 저녁 제외)
+    - cron: '5,15,25,35,45,55 11 * * 0-5'
+    - cron: '5,15,25 12 * * 0-5'
   workflow_dispatch:
     inputs:
       session:
@@ -58,13 +59,13 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "session=$INPUT_SESSION" >> "$GITHUB_OUTPUT"
-          elif [ "$SCHEDULE_CRON" = "*/10 22 * * 0-5" ] || [ "$SCHEDULE_CRON" = "0,10,20,30 23 * * 0-5" ]; then
+          elif [ "$SCHEDULE_CRON" = "30,40,50 21 * * 0-5" ] || [ "$SCHEDULE_CRON" = "*/10 22 * * 0-5" ] || [ "$SCHEDULE_CRON" = "0 23 * * 0-5" ]; then
             echo "session=morning" >> "$GITHUB_OUTPUT"
-          elif [ "$SCHEDULE_CRON" = "*/10 11 * * 0-5" ] || [ "$SCHEDULE_CRON" = "0,10,20,30 12 * * 0-5" ]; then
+          elif [ "$SCHEDULE_CRON" = "5,15,25,35,45,55 11 * * 0-5" ] || [ "$SCHEDULE_CRON" = "5,15,25 12 * * 0-5" ]; then
             echo "session=evening" >> "$GITHUB_OUTPUT"
           else
             KST_HOUR=$((10#$(TZ=Asia/Seoul date +%H)))
-            if [ "$KST_HOUR" -ge 7 ] && [ "$KST_HOUR" -lt 19 ]; then
+            if [ "$KST_HOUR" -ge 6 ] && [ "$KST_HOUR" -lt 19 ]; then
               echo "session=morning" >> "$GITHUB_OUTPUT"
             else
               echo "session=evening" >> "$GITHUB_OUTPUT"
