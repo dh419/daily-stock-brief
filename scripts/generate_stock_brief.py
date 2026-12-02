@@ -223,7 +223,10 @@ def render_quant_section_chart(history, field_key, title, color_accent):
         is_hit = is_band_hit or dir_hit
         dot_col = "#10b981" if is_hit else ("#94a3b8" if pred_dir == 0 and not is_band_hit else "#f59e0b")
         status_lbl = "⭕ 적중" if is_hit else ("― 유보" if pred_dir == 0 else "❌ 이탈")
-        tooltip_txt = f"{full_date} | 예측: {pred_str} / 실제: {act_str} ({status_lbl})"
+        clean_pred = re.sub(r'^예측\s*:?\s*', '', pred_str).strip()
+        clean_act = re.sub(r'^실제\s*:?\s*', '', act_str).strip()
+        clean_act = re.sub(r'\s*\([⭕❌―][^)]*\)\s*$', '', clean_act).strip()
+        tooltip_txt = f"{full_date} | 예측: {clean_pred} / 실제: {clean_act} ({status_lbl})"
         safe_tip = tooltip_txt.replace("'", "\\'")
         if idx == total_pts - 1:
             last_tip = tooltip_txt
@@ -395,14 +398,16 @@ def render_html(data, session, now_kst):
               </div>
             ''')
 
+    up_pct_disp = round(up_weight / total_w * 100) if total_w > 0 else 0
+    down_pct_disp = round(down_weight / total_w * 100) if total_w > 0 else 0
     ind_bar_html = f"""
     <div style="background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; margin-bottom:10px;">
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:nowrap;">
         <div style="position:relative; width:126px; height:126px; flex-shrink:0;">
           <svg viewBox="0 0 120 120" style="width:100%; height:100%;">
             {''.join(ind_slices)}
-            <text x="60" y="57" text-anchor="middle" font-size="9" font-weight="bold" fill="#f87171">▲ {up_weight}%</text>
-            <text x="60" y="70" text-anchor="middle" font-size="9" font-weight="bold" fill="#60a5fa">▼ {down_weight}%</text>
+            <text x="60" y="57" text-anchor="middle" font-size="9" font-weight="bold" fill="#f87171">▲ {up_pct_disp}%</text>
+            <text x="60" y="70" text-anchor="middle" font-size="9" font-weight="bold" fill="#60a5fa">▼ {down_pct_disp}%</text>
           </svg>
         </div>
         <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
@@ -539,6 +544,7 @@ def render_html(data, session, now_kst):
     html = html.replace('{{EXECUTIVE_SUMMARY}}', data.get('executiveSummary', ''))
     html = html.replace('{{MACRO_CARDS_HTML}}', macro_html)
     html = html.replace('{{TARGET_CARDS_HTML}}', target_html)
+    html = html.replace('{{STOCK_COUNT}}', str(len(data.get('stocks', []))))
     ql = data.get('quantLogic', {})
     if ql:
         regime_txt = ql.get('regime', '체제 미지정')

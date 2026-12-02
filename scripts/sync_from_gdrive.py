@@ -73,7 +73,15 @@ def apply_quant_engine(data, today_str):
     try:
         import quant_engine as qe
         fc = qe.latest_forecast(night_fut_today=nf_pct)
-    except Exception as e:  # never block publishing; flag it instead
+    except Exception as e:
+        # Never silently publish placeholder text ('엔진 자동 산출 예정') as a broken dashboard!
+        # Raising fails the CI run so the next 10-min cron retries automatically (and alerts on failure).
+        has_placeholder = any(
+            '엔진 자동 산출' in str(t.get('band', '')) or '엔진 자동 산출' in str(t.get('gap', ''))
+            for t in data.get('targets', [])
+        )
+        if has_placeholder:
+            raise RuntimeError(f"[quant] engine failed and Drive JSON has no fallback numeric bands: {e}") from e
         print(f"[quant] engine failed, keeping LLM numbers: {e}")
         data.setdefault('quantLogic', {})['regime'] = '⚠ 퀀트엔진 실패 - LLM 수치(참고용)'
         return

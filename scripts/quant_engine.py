@@ -30,10 +30,18 @@ Architecture
 import os
 import json
 import sys
+import time
+import tempfile
 import argparse
 import numpy as np
 import pandas as pd
 import yfinance as yf
+
+# Isolate yfinance SQLite tz cache per process to eliminate 'database is locked' errors
+try:
+    yf.set_tz_cache_location(tempfile.mkdtemp(prefix='yf_tz_'))
+except Exception:
+    pass
 
 TARGETS = {'kospi': '^KS11', 'samsung': '005930.KS', 'skhynix': '000660.KS'}
 US_EQUITY = {'ewy': 'EWY', 'sox': '^SOX', 'mu': 'MU', 'nvda': 'NVDA', 'vix': '^VIX', 'dxy': 'DX-Y.NYB'}
@@ -48,6 +56,7 @@ CALL_PROB = 0.60
 MIN_ORIGIN_GAP = {'kospi': 0.30, 'samsung': 0.40, 'skhynix': 0.50}
 
 _FLOWS = None
+_LATEST_US = None
 USE_FLOWS = os.environ.get('QE_FLOWS', '1') == '1'
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NIGHT_FUT_CSV = os.path.join(REPO_ROOT, 'data', 'krx_night_fut.csv')
@@ -56,7 +65,45 @@ NAVER_H = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130'}
 
 
 def _dl(tickers, period):
-    return yf.download(list(tickers), period=period, auto_adjust=True, progress=False, group_by='ticker')
+    """Thread-safe, retry-hardened yfinance downloader returning {ticker: DataFrame}."""
+    tlist = list(tickers)
+    out = {}
+    # Single-threaded batch download prevents yfinance SQLite tz_cache OperationalError('database is locked')
+    try:
+        df = yf.download(tlist, period=period, auto_adjust=True, progress=False,
+                         group_by='ticker', threads=False)
+        if df is not None and not df.empty:
+            if isinstance(df.columns, pd.MultiIndex):
+                lvl0 = set(df.columns.get_level_values(0))
+                for t in tlist:
+                    if t in lvl0:
+                        sub = df[t].dropna(how='all')
+                        if not sub.empty and 'Close' in sub.columns and sub['Close'].notna().any():
+                            out[t] = sub
+            elif len(tlist) == 1 and 'Close' in df.columns and df['Close'].notna().any():
+                out[tlist[0]] = df.dropna(how='all')
+    except Exception as e:
+        print(f'[quant] batch download warning: {e}')
+
+    # Per-ticker fallback with exponential backoff for any missing/failed symbols
+    missing = [t for t in tlist if t not in out]
+    for t in missing:
+        for attempt in range(3):
+            try:
+                sub = yf.Ticker(t).history(period=period, auto_adjust=True)
+                if sub is not None and not sub.empty and 'Close' in sub.columns and sub['Close'].notna().any():
+                    if getattr(sub.index, 'tz', None) is not None:
+                        sub.index = sub.index.tz_localize(None)
+                    out[t] = sub
+                    break
+            except Exception as e:
+                print(f'[quant] retry {attempt+1}/3 failed for {t}: {e}')
+            time.sleep(1.5 * (2 ** attempt))
+
+    still_missing = [t for t in tlist if t not in out]
+    if still_missing:
+        raise RuntimeError(f'yfinance download failed after retries for: {still_missing}')
+    return out
 
 
 def _get_krx_key():
@@ -163,6 +210,8 @@ def build_dataset(period='5y', include_night_fut=False):
 
     krw_close = us['KRW=X']['Close'].dropna()
     krw_ret = krw_close.pct_change() * 100.0
+    global _LATEST_US
+    _LATEST_US = (us_eq_valid, krw_close)
 
     frames = {}
     for name, t in TARGETS.items():
@@ -481,9 +530,8 @@ def latest_forecast(period='5y', night_fut_today=None):
     use_nf = night_fut_today is not None and not np.isnan(night_fut_today) and abs(float(night_fut_today)) <= 10.0
     rows = build_dataset(period, include_night_fut=use_nf)
 
-    us = _dl(US_ALL.values(), '14d')
-    us_eq_close = pd.DataFrame({k: us[t]['Close'] for k, t in US_EQUITY.items()})
-    us_eq_valid = us_eq_close[us_eq_close['ewy'].notna() | us_eq_close['sox'].notna()].copy()
+    # Reuse US data already downloaded in build_dataset (avoids redundant flaky yfinance call)
+    us_eq_valid, krw_close = _LATEST_US
     raw_eq = us_eq_valid.ffill().pct_change(fill_method=None).iloc[-1] * 100.0
     last_eq_dt = us_eq_valid.index[-1]
     last_kr_dt = rows['kospi'][0].index[-1]
@@ -491,7 +539,6 @@ def latest_forecast(period='5y', night_fut_today=None):
     ewy_closed = pd.isna(raw_eq['ewy']) or (last_eq_dt < last_kr_dt - pd.Timedelta(days=2))
     last = raw_eq.fillna(0.0)
     last['vix_diff'] = float(np.nan_to_num(us_eq_valid['vix'].diff().iloc[-1]))
-    krw_close = us['KRW=X']['Close'].dropna()
     last_krw = float(np.nan_to_num(krw_close.pct_change().iloc[-1] * 100.0)) if len(krw_close) >= 2 else 0.0
 
     out = {}
