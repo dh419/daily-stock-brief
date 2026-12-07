@@ -274,9 +274,7 @@ def build_dataset(period='5y', include_night_fut=False):
 
         f = pd.DataFrame(index=d.index)
         f['ewy_surprise'] = np.where(us_closed > 0.5, 0.0, U['ewy'] - kp_prev)
-        f['sox'] = U['sox']
-        f['mu'] = U['mu']
-        f['nvda'] = U['nvda']
+        f['semi'] = 0.40 * U['sox'] + 0.35 * U['mu'] + 0.25 * U['nvda']
         f['krw'] = pd.Series(krw_vals, index=d.index)
         f['dxy'] = U['dxy']
         f['vix_diff'] = U['vix_diff']
@@ -549,9 +547,7 @@ def latest_forecast(period='5y', night_fut_today=None):
         ret5_last = float(ret_full.iloc[-5:].sum()) if len(ret_full) >= 5 else own_last
         x = pd.Series({
             'ewy_surprise': 0.0 if ewy_closed else float(last['ewy']) - float(kospi_last),
-            'sox': 0.0 if ewy_closed else float(last['sox']),
-            'mu': 0.0 if ewy_closed else float(last['mu']),
-            'nvda': 0.0 if ewy_closed else float(last['nvda']),
+            'semi': 0.0 if ewy_closed else (0.40 * float(last['sox']) + 0.35 * float(last['mu']) + 0.25 * float(last['nvda'])),
             'krw': last_krw,
             'dxy': 0.0 if ewy_closed else float(last['dxy']),
             'vix_diff': 0.0 if ewy_closed else float(last['vix_diff']),
@@ -602,9 +598,7 @@ def to_brief_indicators(fc, llm_indicators=None):
     feat_meta = {
         'night_fut': ('야간선물 (KRX)', '%'),
         'ewy_surprise': ('EWY서프 (MSCI)', '%'),
-        'sox': ('반도체 (SOX)', '%'),
-        'mu': ('마이크론 (MU)', '%'),
-        'nvda': ('엔비디아 (NVDA)', '%'),
+        'semi': ('반도체합성 (SOX·MU·NVDA)', '%'),
         'krw': ('원·달러 (KRW)', '%'),
         'dxy': ('달러지수 (DXY)', '%'),
         'vix_diff': ('공포지수 (VIX)', 'pt'),
