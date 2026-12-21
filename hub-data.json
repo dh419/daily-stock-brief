@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-22-morning",
+    "date": "2026-12-22",
+    "session": "morning",
+    "title": "12.22(화) 개장 브리핑",
+    "path": "docs/2026-12/2026-12-22-morning.html",
+    "timestamp": "2026-12-22 07:30"
+  },
+  {
     "id": "2026-12-21-evening",
     "date": "2026-12-21",
     "session": "evening",
